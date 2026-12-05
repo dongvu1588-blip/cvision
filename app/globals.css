@@ -1,17 +1,17 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f4faff;
-  --foreground: #17436f;
+  --background: #071421;
+  --foreground: #ffffff;
   --primary: #258de8;
   --primary-dark: #1763c6;
   --primary-light: #a8e1ff;
   --secondary: #58b8f5;
-  --surface: #ffffff;
-  --surface-soft: #eaf7ff;
-  --border: #d6edff;
+  --surface: rgba(255, 255, 255, 0.94);
+  --surface-soft: rgba(234, 247, 255, 0.90);
+  --border: rgba(214, 237, 255, 0.35);
   --gradient-primary: linear-gradient(120deg, #a8e1ff 0%, #58b8f5 45%, #258de8 100%);
-  --gradient-soft: linear-gradient(135deg, #ffffff 0%, #eaf7ff 50%, #d8efff 100%);
+  --gradient-soft: linear-gradient(135deg, rgba(255,255,255,.96), rgba(234,247,255,.90));
   --gradient-banner: linear-gradient(120deg, #eaf7ff 0%, #b9e5ff 45%, #75c6fa 100%);
   --shadow-blue: 0 8px 30px rgba(37, 141, 232, 0.12);
 }
@@ -24,156 +24,157 @@
 }
 
 * { box-sizing: border-box; }
-
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 88px;
+  scroll-padding-top: 100px;
+  background: #071421;
 }
 
+/* Ảnh Phúc Giang cố định phía sau toàn bộ trang chủ */
 body {
   min-height: 100%;
-  background:
-    radial-gradient(circle at 8% 8%, rgba(168, 225, 255, 0.25), transparent 28%),
-    radial-gradient(circle at 92% 30%, rgba(88, 184, 245, 0.13), transparent 25%),
-    var(--background);
-  color: var(--foreground);
+  color: #fff;
   font-family: Arial, Helvetica, sans-serif;
+  background-color: #071421;
+  background-image:
+    linear-gradient(180deg, rgba(3,12,28,.58), rgba(3,12,28,.72)),
+    url("/images/cvision-hero.png");
+  background-position: center center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
 }
 
+main.min-h-screen { background: transparent !important; }
 .cvision-gradient { background: var(--gradient-primary); }
 .cvision-gradient-soft { background: var(--gradient-soft); }
 .cvision-gradient-banner { background: var(--gradient-banner); }
 .cvision-shadow { box-shadow: var(--shadow-blue); }
-
 .cvision-pattern {
-  background-image: radial-gradient(rgba(37, 141, 232, 0.16) 1px, transparent 1px);
+  background-image: radial-gradient(rgba(37,141,232,.16) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-
 .cvision-glow { position: relative; isolation: isolate; }
 .cvision-glow::before {
-  content: "";
-  position: absolute;
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  background: rgba(88, 184, 245, 0.18);
-  filter: blur(65px);
-  top: -70px;
-  right: -50px;
-  z-index: -1;
+  content: ""; position: absolute; width: 240px; height: 240px;
+  border-radius: 50%; background: rgba(88,184,245,.18);
+  filter: blur(65px); top: -70px; right: -50px; z-index: -1;
   pointer-events: none;
 }
 
-/* Header trong suốt phủ lên ảnh hero */
+/* Menu cố định phía trên, giống mẫu giao diện */
 .cvision-header {
-  background: linear-gradient(180deg, rgba(3, 15, 32, .58), rgba(3, 15, 32, 0));
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50;
   color: #fff;
+  background: linear-gradient(180deg, rgba(3,15,32,.86), rgba(3,15,32,.38));
+  border-bottom: 1px solid rgba(255,255,255,.10);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 .cvision-nav-link {
-  position: relative;
-  padding: 9px 0;
-  color: rgba(255,255,255,.92);
-  transition: color .2s ease;
+  position: relative; padding: 9px 0; color: rgba(255,255,255,.92);
+  transition: color .2s ease; white-space: nowrap;
 }
-.cvision-nav-link:hover,
-.cvision-nav-link-active { color: #a5f3fc; }
+.cvision-nav-link:hover, .cvision-nav-link-active { color: #a5f3fc; }
 .cvision-nav-link-active::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 2px;
-  background: #9cecf5;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0;
+  height: 2px; background: #9cecf5;
 }
 
-/* Cinematic CVISION landing hero */
-.cvision-hero {
-  min-height: 100svh;
-  background: #071421;
-  isolation: isolate;
-}
+/* Hero */
+.cvision-hero { min-height: 100svh; background: #071421; isolation: isolate; }
 .cvision-hero__image {
-  position: absolute;
-  inset: 0;
-  z-index: -3;
+  position: absolute; inset: 0; z-index: -3;
   background-image: url("/images/cvision-hero.png");
-  background-position: center center;
-  background-repeat: no-repeat;
-  background-size: cover;
-  transform: scale(1.015);
+  background-position: center center; background-repeat: no-repeat;
+  background-size: cover; transform: scale(1.015);
   animation: cvision-hero-drift 26s ease-in-out infinite alternate;
 }
 .cvision-hero__shade {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
+  position: absolute; inset: 0; z-index: -2;
   background:
-    linear-gradient(90deg, rgba(2, 15, 35, .78) 0%, rgba(2, 15, 35, .48) 43%, rgba(2, 15, 35, .08) 100%),
-    linear-gradient(0deg, rgba(2, 15, 35, .72) 0%, transparent 36%, rgba(2, 15, 35, .30) 100%);
+    linear-gradient(90deg, rgba(2,15,35,.78) 0%, rgba(2,15,35,.48) 43%, rgba(2,15,35,.08) 100%),
+    linear-gradient(0deg, rgba(2,15,35,.72) 0%, transparent 36%, rgba(2,15,35,.30) 100%);
 }
 .cvision-hero__grain {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  opacity: .10;
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .10;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
 }
 .cvision-hero__title {
-  text-wrap: balance;
-  text-shadow: 0 8px 38px rgba(0, 0, 0, .24);
+  text-wrap: balance; text-shadow: 0 8px 38px rgba(0,0,0,.24);
   animation: cvision-rise-in .9s cubic-bezier(.2,.75,.25,1) both;
 }
 .cvision-hero__title-accent {
-  color: #9cecf5;
-  -webkit-text-stroke: 1px rgba(255,255,255,.12);
-  text-shadow: 0 0 38px rgba(69, 218, 238, .22);
+  color: #9cecf5; -webkit-text-stroke: 1px rgba(255,255,255,.12);
+  text-shadow: 0 0 38px rgba(69,218,238,.22);
 }
 .cvision-hero__eyebrow { animation: cvision-rise-in .65s .08s both; }
 .cvision-hero__primary {
-  background: linear-gradient(110deg, #9cecf5 0%, #b8f5e7 52%, #e8f6b2 100%);
-  box-shadow: 0 12px 38px rgba(91, 225, 220, .22);
+  background: linear-gradient(110deg,#9cecf5 0%,#b8f5e7 52%,#e8f6b2 100%);
+  box-shadow: 0 12px 38px rgba(91,225,220,.22);
 }
-.cvision-hero__primary:hover { box-shadow: 0 16px 44px rgba(91, 225, 220, .34); }
+.cvision-hero__primary:hover { box-shadow: 0 16px 44px rgba(91,225,220,.34); }
 .cvision-hero__step {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: rgba(255,255,255,.72);
-  transition: color .2s ease;
+  display: inline-flex; align-items: center; gap: 10px;
+  color: rgba(255,255,255,.72); transition: color .2s ease;
 }
 .cvision-hero__step span:first-child { color: rgba(255,255,255,.55); }
-.cvision-hero__step:hover,
-.cvision-hero__step-active { color: #fff; }
+.cvision-hero__step:hover, .cvision-hero__step-active { color: #fff; }
 .cvision-hero__step-active span:last-child { border-bottom: 2px solid #9cecf5; padding-bottom: 7px; }
+
+/* Nội dung trên ảnh nền: các thẻ vẫn có nền riêng để dễ đọc */
+#jobs, #about {
+  background: rgba(4,18,38,.62);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+#jobs h2, #jobs h3, #jobs p, #about h2, #about p { color: #fff; }
+#jobs .text-blue-500, #about .text-blue-500 { color: #9cecf5; }
+#jobs article { background: rgba(255,255,255,.96); }
+#jobs article h3 { color: #172554; }
+#jobs article p { color: #64748b; }
+#jobs article span { color: inherit; }
+#jobs input, #jobs button { color: #1e3a8a; }
+
+/* Dịch vụ CV và liên hệ vẫn có nền riêng */
+#services {
+  background: rgba(224,242,254,.91) !important;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+#contact {
+  background: linear-gradient(135deg,rgba(14,116,180,.91),rgba(30,64,175,.94)) !important;
+}
+footer { background: rgba(3,15,32,.96) !important; }
 
 @keyframes cvision-rise-in {
   from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: translateY(0); }
 }
 @keyframes cvision-hero-drift {
-  from { transform: scale(1.015) translate3d(0, 0, 0); }
-  to { transform: scale(1.07) translate3d(-.45%, .3%, 0); }
+  from { transform: scale(1.015) translate3d(0,0,0); }
+  to { transform: scale(1.07) translate3d(-.45%,.3%,0); }
 }
 
 ::selection { background: #b9e5ff; color: #1763c6; }
 ::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: #f0f8ff; }
-::-webkit-scrollbar-thumb { background: #9bd5fa; border-radius: 20px; }
-::-webkit-scrollbar-thumb:hover { background: #58b8f5; }
+::-webkit-scrollbar-track { background: #071421; }
+::-webkit-scrollbar-thumb { background: #58b8f5; border-radius: 20px; }
+::-webkit-scrollbar-thumb:hover { background: #9bd5fa; }
 
 @media (max-width: 767px) {
-  .cvision-hero { min-height: 780px; min-height: max(780px, 100svh); }
+  body { background-attachment: scroll; background-position: center top; }
+  .cvision-hero { min-height: 780px; min-height: max(780px,100svh); }
   .cvision-hero__image { background-position: 56% center; }
   .cvision-hero__shade {
     background:
-      linear-gradient(90deg, rgba(2, 15, 35, .82), rgba(2, 15, 35, .45)),
-      linear-gradient(0deg, rgba(2, 15, 35, .76), transparent 78%);
+      linear-gradient(90deg,rgba(2,15,35,.82),rgba(2,15,35,.45)),
+      linear-gradient(0deg,rgba(2,15,35,.76),transparent 78%);
   }
   .cvision-hero__step { gap: 5px; font-size: 10px; }
+  .cvision-header { background: rgba(3,15,32,.92); }
 }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .cvision-hero__image, .cvision-hero__title, .cvision-hero__eyebrow { animation: none !important; }

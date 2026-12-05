@@ -183,9 +183,9 @@ export default function Home() {
   const displayedJobs = jobsExpanded ? filteredJobs : filteredJobs.slice(0, 6);
 
   return (
-    <main className="min-h-screen bg-white text-slate-700">
+    <main className="min-h-screen bg-transparent text-slate-700">
       {/* HEADER — transparent overlay */}
-      <header className="cvision-header absolute inset-x-0 top-0 z-50">
+      <header className="cvision-header fixed inset-x-0 top-0 z-50">
         <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
           <Link href="/" aria-label="CVISION - Trang chủ" onClick={() => setMobileMenuOpen(false)} className="shrink-0">
             <SiteLogo size="large" />
@@ -194,7 +194,7 @@ export default function Home() {
           <nav className="hidden items-center gap-7 text-sm font-semibold text-white lg:flex">
             <Link href="/" className="cvision-nav-link cvision-nav-link-active">Trang chủ</Link>
             <Link href="#jobs" className="cvision-nav-link">Việc làm</Link>
-            <Link href="/ai-career" className="cvision-nav-link">Ứng viên</Link>
+            <Link href="/ai-career" className="cvision-nav-link">CV AI & Việc làm</Link>
             <Link href="#contact" className="cvision-nav-link">Doanh nghiệp</Link>
             <Link href="#about" className="cvision-nav-link">Về CVISION</Link>
           </nav>
@@ -222,7 +222,7 @@ export default function Home() {
               {[
                 ["Trang chủ", "/"],
                 ["Việc làm", "#jobs"],
-                ["Ứng viên", "/ai-career"],
+                ["CV AI & Việc làm", "/ai-career"],
                 ["Doanh nghiệp", "#contact"],
                 ["Về CVISION", "#about"],
                 ["Đăng nhập", "/admin/login"],
