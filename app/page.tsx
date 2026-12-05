@@ -185,7 +185,7 @@ export default function Home() {
   return (
     <main className="min-h-screen bg-white text-slate-700">
       {/* HEADER */}
-      <header className="sticky top-0 z-50 border-b border-sky-100 bg-white/95 shadow-sm backdrop-blur-xl">
+      <header className="sticky top-0 z-50 border-b border-white/60 bg-white/85 shadow-[0_8px_30px_rgba(15,23,42,.06)] backdrop-blur-2xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <Link href="/" aria-label="CVISION - Trang chủ" onClick={() => setMobileMenuOpen(false)}>
             <SiteLogo size="large" />
@@ -278,111 +278,73 @@ export default function Home() {
         )}
       </header>
 
-      {/* HERO */}
-      <section className="relative isolate overflow-hidden bg-gradient-to-br from-sky-50 via-white to-blue-100">
-        <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-96 w-96 rounded-full bg-sky-300/30 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-32 -left-20 -z-10 h-96 w-96 rounded-full bg-blue-300/20 blur-3xl" />
-        <div className="cvision-pattern pointer-events-none absolute inset-0 -z-10 opacity-40" />
-
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 py-20 md:grid-cols-2 md:py-28">
-          <div>
-            <span className="inline-flex rounded-full border border-sky-200 bg-white/80 px-4 py-2 text-sm font-bold text-blue-600 shadow-sm">
-              ✦ Thiết kế CV chuyên nghiệp – Nâng tầm hồ sơ
-            </span>
-
-            <h1 className="mt-7 text-4xl font-extrabold leading-tight tracking-tight text-blue-950 md:text-6xl">
-              Tạo CV ấn tượng{" "}
-              <span className="block">Chinh phục nhà tuyển dụng</span>
-              <span className="block bg-gradient-to-r from-sky-400 via-blue-500 to-blue-700 bg-clip-text text-transparent">
-                Cùng CVISION
-              </span>
-            </h1>
-
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">
-              CVISION giúp bạn sở hữu một bản CV chuyên nghiệp, chỉn chu và phù hợp với vị trí ứng tuyển. Từ thiết kế, chỉnh sửa nội dung đến tối ưu hồ sơ, chúng tôi đồng hành cùng bạn trên hành trình phát triển sự nghiệp.
+      {/* CINEMATIC HERO — GTA VI INSPIRED */}
+      <section className="cvision-hero relative isolate flex min-h-[760px] items-center overflow-hidden">
+        <div className="cvision-hero__image" aria-hidden="true" />
+        <div className="cvision-hero__shade" aria-hidden="true" />
+        <div className="cvision-hero__grain" aria-hidden="true" />
+        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-end gap-12 px-6 pb-24 pt-28 lg:grid-cols-[1.2fr_.8fr] lg:pb-28">
+          <div className="max-w-3xl text-white">
+            <div className="cvision-hero__eyebrow mb-7 inline-flex items-center gap-3 rounded-full border border-white/30 bg-black/20 px-5 py-2.5 text-xs font-bold uppercase tracking-[.24em] text-white/90 backdrop-blur-md">
+              <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_14px_#67e8f9]" />
+              Your career. Your next chapter.
+            </div>
+            <p className="mb-3 text-sm font-semibold uppercase tracking-[.38em] text-cyan-200">
+              Recruitment · Career · Technology
             </p>
-
+            <h1 className="cvision-hero__title text-6xl font-black uppercase leading-[.88] tracking-[-.065em] sm:text-7xl md:text-8xl xl:text-[7.5rem]">
+              FIND YOUR
+              <span className="cvision-hero__title-accent block">NEXT</span>
+              <span className="block">CHAPTER<span className="text-cyan-300">.</span></span>
+            </h1>
+            <p className="mt-8 max-w-xl text-base leading-8 text-white/80 sm:text-lg">
+              Không chỉ tìm một công việc. Hãy tìm đúng cơ hội để phát triển.
+              CVISION kết nối ứng viên với doanh nghiệp và đồng hành trên hành trình sự nghiệp.
+            </p>
             <div className="mt-9 flex flex-wrap gap-4">
               <Link
-                href="/cv-service"
-                className="rounded-2xl bg-gradient-to-r from-sky-400 via-blue-500 to-blue-700 px-7 py-4 font-bold text-white shadow-xl shadow-blue-200 transition hover:-translate-y-1 hover:shadow-blue-300"
+                href="#jobs"
+                className="cvision-hero__primary inline-flex items-center gap-3 rounded-full px-7 py-4 text-sm font-extrabold uppercase tracking-wider text-slate-950 transition hover:-translate-y-1"
               >
-                Thiết kế CV ngay →
+                Khám phá việc làm <span aria-hidden="true">↗</span>
               </Link>
-
               <Link
-                href="#services"
-                className="rounded-2xl border border-sky-200 bg-white/90 px-7 py-4 font-bold text-blue-600 shadow-sm transition hover:-translate-y-1 hover:border-blue-400"
+                href="/cv-service"
+                className="inline-flex items-center rounded-full border border-white/50 bg-white/10 px-7 py-4 text-sm font-bold uppercase tracking-wider text-white backdrop-blur-md transition hover:border-cyan-200 hover:bg-white/20"
               >
-                Khám phá dịch vụ
+                Thiết kế CV
               </Link>
             </div>
-
-            <div className="mt-10 flex flex-wrap gap-7 text-sm text-slate-500">
-              <div>
-                <p className="text-xl font-extrabold text-blue-600">CVISION</p>
-                <p>Thiết kế CV chuyên nghiệp</p>
-              </div>
-              <div>
-                <p className="text-xl font-extrabold text-blue-600">Career</p>
-                <p>Định hướng nghề nghiệp</p>
-              </div>
+            <div className="mt-14 flex flex-wrap gap-x-10 gap-y-4 border-t border-white/25 pt-6 text-xs font-semibold uppercase tracking-[.2em] text-white/65">
+              <span>01 — Discover</span>
+              <span>02 — Connect</span>
+              <span>03 — Grow</span>
             </div>
           </div>
 
-          <div className="relative">
-            <div className="absolute -right-5 -top-5 h-28 w-28 rounded-full bg-sky-300/30 blur-2xl" />
-            <div className="absolute -bottom-5 -left-5 h-32 w-32 rounded-full bg-blue-400/20 blur-2xl" />
-
-            <div className="relative rounded-[2rem] border border-white bg-white/75 p-6 shadow-2xl shadow-blue-200/60 backdrop-blur-xl md:p-8">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium text-slate-500">CVISION – CV Design</p>
-                  <h2 className="mt-1 text-2xl font-extrabold text-blue-950">
-                    Hồ sơ chuyên nghiệp bắt đầu từ đây
-                  </h2>
-                </div>
-                <div className="rounded-2xl bg-gradient-to-br from-sky-200 to-blue-500 p-4 text-2xl text-white shadow-lg">
-                  ✦
-                </div>
-              </div>
-
-              <div className="mt-8 space-y-4">
-                {[
-                  ["🎨", "Thiết kế CV chuyên nghiệp", "Mẫu CV hiện đại, phù hợp với từng ngành nghề."],
-                  ["📝", "Chỉnh sửa và tối ưu nội dung", "Sắp xếp kinh nghiệm, kỹ năng và thông tin nổi bật."],
-                  ["✨", "Nâng cấp hồ sơ ứng tuyển", "Tối ưu CV theo vị trí công việc và yêu cầu tuyển dụng."],
-                ].map(([icon, title, desc]) => (
-                  <div
-                    key={title}
-                    className="flex items-center gap-4 rounded-2xl border border-sky-100 bg-gradient-to-r from-white to-sky-50 p-4 transition hover:-translate-y-1 hover:shadow-lg hover:shadow-sky-100"
-                  >
-                    <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-sky-100 text-3xl">
-                      {icon}
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-blue-950">{title}</h3>
-                      <p className="mt-1 text-sm text-slate-500">{desc}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="mt-7 h-2 overflow-hidden rounded-full bg-sky-100">
-                <div className="h-full w-3/4 rounded-full bg-gradient-to-r from-sky-300 to-blue-600" />
-              </div>
-              <p className="mt-3 text-center text-xs font-semibold text-blue-500">
-                BUILD YOUR CAREER WITH CVISION
+          <div className="cvision-hero__side hidden justify-self-end lg:block">
+            <div className="max-w-xs border-l border-cyan-200/70 pl-6 text-white">
+              <p className="text-xs font-bold uppercase tracking-[.28em] text-cyan-200">CVISION platform</p>
+              <p className="mt-4 text-2xl font-bold leading-tight">
+                Cơ hội mới bắt đầu từ một kết nối đúng.
               </p>
+              <p className="mt-4 text-sm leading-7 text-white/65">
+                Tìm việc, chuẩn hóa hồ sơ và tiếp cận những cơ hội phù hợp với định hướng của bạn.
+              </p>
+              <Link href="/ai-career" className="mt-7 inline-flex items-center gap-3 text-sm font-bold text-cyan-200 transition hover:gap-5">
+                Khám phá AI Career <span aria-hidden="true">→</span>
+              </Link>
             </div>
           </div>
         </div>
-
-        <div className="pointer-events-none absolute bottom-0 left-0 h-12 w-full rounded-t-[50%] bg-white" />
+        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-28 bg-gradient-to-t from-[#f4faff] to-transparent" />
+        <div className="absolute bottom-8 right-6 z-10 hidden items-center gap-3 text-[10px] font-bold uppercase tracking-[.25em] text-white/70 md:flex">
+          <span className="h-px w-12 bg-white/60" /> Scroll to explore
+        </div>
       </section>
 
       {/* JOB SEARCH */}
-      <section id="jobs" className="relative mx-auto max-w-7xl px-6 py-20">
+      <section id="jobs" className="relative mx-auto max-w-7xl px-6 py-24">
         <div className="text-center">
           <p className="font-bold tracking-widest text-blue-500">CAREER OPPORTUNITIES</p>
           <h2 className="mt-3 text-3xl font-extrabold text-blue-950 md:text-4xl">

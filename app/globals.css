@@ -1,11 +1,8 @@
-
 @import "tailwindcss";
 
 :root {
   --background: #f4faff;
   --foreground: #17436f;
-
-  /* CVISION Blue & White */
   --primary: #258de8;
   --primary-dark: #1763c6;
   --primary-light: #a8e1ff;
@@ -13,29 +10,9 @@
   --surface: #ffffff;
   --surface-soft: #eaf7ff;
   --border: #d6edff;
-
-  /* Gradient */
-  --gradient-primary: linear-gradient(
-    120deg,
-    #a8e1ff 0%,
-    #58b8f5 45%,
-    #258de8 100%
-  );
-
-  --gradient-soft: linear-gradient(
-    135deg,
-    #ffffff 0%,
-    #eaf7ff 50%,
-    #d8efff 100%
-  );
-
-  --gradient-banner: linear-gradient(
-    120deg,
-    #eaf7ff 0%,
-    #b9e5ff 45%,
-    #75c6fa 100%
-  );
-
+  --gradient-primary: linear-gradient(120deg, #a8e1ff 0%, #58b8f5 45%, #258de8 100%);
+  --gradient-soft: linear-gradient(135deg, #ffffff 0%, #eaf7ff 50%, #d8efff 100%);
+  --gradient-banner: linear-gradient(120deg, #eaf7ff 0%, #b9e5ff 45%, #75c6fa 100%);
   --shadow-blue: 0 8px 30px rgba(37, 141, 232, 0.12);
 }
 
@@ -46,57 +23,30 @@
   --font-mono: var(--font-geist-mono);
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 88px;
 }
 
 body {
+  min-height: 100%;
   background:
-    radial-gradient(
-      circle at 8% 8%,
-      rgba(168, 225, 255, 0.25),
-      transparent 28%
-    ),
-    radial-gradient(
-      circle at 92% 30%,
-      rgba(88, 184, 245, 0.13),
-      transparent 25%
-    ),
+    radial-gradient(circle at 8% 8%, rgba(168, 225, 255, 0.25), transparent 28%),
+    radial-gradient(circle at 92% 30%, rgba(88, 184, 245, 0.13), transparent 25%),
     var(--background);
-
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
 
-/* Blue gradient utilities */
-
-.cvision-gradient {
-  background: var(--gradient-primary);
-}
-
-.cvision-gradient-soft {
-  background: var(--gradient-soft);
-}
-
-.cvision-gradient-banner {
-  background: var(--gradient-banner);
-}
-
-.cvision-shadow {
-  box-shadow: var(--shadow-blue);
-}
-
-/* Decorative background patterns */
+.cvision-gradient { background: var(--gradient-primary); }
+.cvision-gradient-soft { background: var(--gradient-soft); }
+.cvision-gradient-banner { background: var(--gradient-banner); }
+.cvision-shadow { box-shadow: var(--shadow-blue); }
 
 .cvision-pattern {
-  background-image: radial-gradient(
-    rgba(37, 141, 232, 0.16) 1px,
-    transparent 1px
-  );
+  background-image: radial-gradient(rgba(37, 141, 232, 0.16) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -119,28 +69,111 @@ body {
   pointer-events: none;
 }
 
-/* Selection */
+/* Cinematic CVISION landing hero */
+.cvision-hero {
+  min-height: min(900px, calc(100svh - 72px));
+  background: #071421;
+  isolation: isolate;
+}
+
+.cvision-hero__image {
+  position: absolute;
+  inset: 0;
+  z-index: -3;
+  background-image: url("/images/phuc-giang.jpg");
+  background-position: center 42%;
+  background-repeat: no-repeat;
+  background-size: cover;
+  transform: scale(1.025);
+  animation: cvision-hero-drift 24s ease-in-out infinite alternate;
+}
+
+.cvision-hero__shade {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(90deg, rgba(3, 12, 24, .88) 0%, rgba(3, 12, 24, .67) 48%, rgba(3, 12, 24, .24) 100%),
+    linear-gradient(0deg, rgba(3, 12, 24, .62) 0%, transparent 46%, rgba(3, 12, 24, .2) 100%);
+}
+
+.cvision-hero__grain {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .12;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
+}
+
+.cvision-hero__title {
+  text-wrap: balance;
+  text-shadow: 0 8px 38px rgba(0, 0, 0, .24);
+  animation: cvision-rise-in .9s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.cvision-hero__title-accent {
+  color: #7de7f4;
+  -webkit-text-stroke: 1px rgba(255,255,255,.14);
+  text-shadow: 0 0 38px rgba(69, 218, 238, .28);
+}
+
+.cvision-hero__eyebrow {
+  animation: cvision-rise-in .65s .08s both;
+}
+
+.cvision-hero__side {
+  animation: cvision-rise-in 1s .22s both;
+}
+
+.cvision-hero__primary {
+  background: linear-gradient(110deg, #8df0ed 0%, #b8f5e7 48%, #e8f6b2 100%);
+  box-shadow: 0 12px 38px rgba(91, 225, 220, .22);
+}
+
+.cvision-hero__primary:hover {
+  box-shadow: 0 16px 44px rgba(91, 225, 220, .34);
+}
+
+@keyframes cvision-rise-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes cvision-hero-drift {
+  from { transform: scale(1.025) translate3d(0, 0, 0); }
+  to { transform: scale(1.09) translate3d(-.6%, .4%, 0); }
+}
 
 ::selection {
   background: #b9e5ff;
   color: #1763c6;
 }
 
-/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #f0f8ff; }
+::-webkit-scrollbar-thumb { background: #9bd5fa; border-radius: 20px; }
+::-webkit-scrollbar-thumb:hover { background: #58b8f5; }
 
-::-webkit-scrollbar {
-  width: 8px;
+@media (max-width: 767px) {
+  .cvision-hero {
+    min-height: 760px;
+    min-height: min(820px, calc(100svh - 64px));
+  }
+  .cvision-hero__image { background-position: 58% center; }
+  .cvision-hero__shade {
+    background:
+      linear-gradient(90deg, rgba(3, 12, 24, .82), rgba(3, 12, 24, .48)),
+      linear-gradient(0deg, rgba(3, 12, 24, .66), transparent 75%);
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: #f0f8ff;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #9bd5fa;
-  border-radius: 20px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #58b8f5;
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .cvision-hero__image,
+  .cvision-hero__title,
+  .cvision-hero__eyebrow,
+  .cvision-hero__side {
+    animation: none !important;
+  }
 }
