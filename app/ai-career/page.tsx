@@ -1,8 +1,20 @@
+
+import Link from "next/link";
 import AIJobMatcher from "@/components/AIJobMatcher";
 
 export default function AICareerPage() {
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-8 md:px-8">
+    <main className="relative min-h-screen bg-slate-50 px-4 py-8 md:px-8">
+      {/* NÚT QUAY VỀ TRANG CHỦ */}
+      <Link
+        href="/"
+        aria-label="Quay về trang chủ CVISION"
+        title="Quay về trang chủ"
+        className="fixed right-5 top-5 z-[100] flex h-11 w-11 items-center justify-center rounded-full border border-white/40 bg-slate-950/80 text-2xl font-bold text-white shadow-xl backdrop-blur-md transition hover:scale-110 hover:bg-red-600"
+      >
+        ×
+      </Link>
+
       <div className="mx-auto max-w-5xl">
         <div className="mb-6 text-center">
           <span className="inline-flex rounded-full bg-violet-100 px-4 py-2 text-sm font-bold text-violet-700">
