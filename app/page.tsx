@@ -94,6 +94,22 @@ export default function Home() {
     },
   ]);
 
+  // Cuộn ổn định tới khu vực trong trang, có tính khoảng trống của header cố định.
+  function scrollToSection(sectionId?: string) {
+    setMobileMenuOpen(false);
+    if (!sectionId) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const target = document.getElementById(sectionId);
+    if (!target) return;
+    const header = document.querySelector(".cvision-header");
+    const headerHeight = header instanceof HTMLElement ? header.offsetHeight : 0;
+    const top = target.getBoundingClientRect().top + window.scrollY - headerHeight - 12;
+    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+  }
+
   async function sendChatMessage() {
     const message = chatInput.trim();
     if (!message || chatLoading) return;
@@ -192,11 +208,11 @@ export default function Home() {
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-semibold text-white lg:flex">
-            <Link href="/" className="cvision-nav-link cvision-nav-link-active">Trang chủ</Link>
-            <Link href="#jobs" className="cvision-nav-link">Việc làm</Link>
+            <Link href="/" onClick={(event) => { event.preventDefault(); scrollToSection(); }} className="cvision-nav-link cvision-nav-link-active">Trang chủ</Link>
+            <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-nav-link">Việc làm</Link>
             <Link href="/ai-career" className="cvision-nav-link">CV AI & Việc làm</Link>
-            <Link href="#contact" className="cvision-nav-link">Doanh nghiệp</Link>
-            <Link href="#about" className="cvision-nav-link">Về CVISION</Link>
+            <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="cvision-nav-link">Doanh nghiệp</Link>
+            <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-nav-link">Về CVISION</Link>
           </nav>
 
           <div className="flex shrink-0 items-center gap-3">
@@ -227,7 +243,17 @@ export default function Home() {
                 ["Về CVISION", "#about"],
                 ["Đăng nhập", "/admin/login"],
               ].map(([label, href]) => (
-                <Link key={label} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold transition hover:bg-white/10">
+                <Link key={label} href={href} onClick={(event) => {
+                  if (href.startsWith("#")) {
+                    event.preventDefault();
+                    scrollToSection(href.slice(1));
+                  } else if (href === "/") {
+                    event.preventDefault();
+                    scrollToSection();
+                  } else {
+                    setMobileMenuOpen(false);
+                  }
+                }} className="rounded-xl px-4 py-3 text-sm font-semibold transition hover:bg-white/10">
                   {label}
                 </Link>
               ))}
@@ -265,10 +291,10 @@ export default function Home() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="#jobs" className="cvision-hero__primary inline-flex items-center gap-3 rounded-md px-8 py-4 text-base font-extrabold text-slate-950 transition hover:-translate-y-1">
+              <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-hero__primary inline-flex items-center gap-3 rounded-md px-8 py-4 text-base font-extrabold text-slate-950 transition hover:-translate-y-1">
                 Tìm việc làm <span aria-hidden="true">↗</span>
               </Link>
-              <Link href="#contact" className="inline-flex items-center gap-3 rounded-md border border-white/75 bg-white/5 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-slate-950">
+              <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="inline-flex items-center gap-3 rounded-md border border-white/75 bg-white/5 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-slate-950">
                 Tuyển dụng nhân tài
               </Link>
             </div>
@@ -281,12 +307,12 @@ export default function Home() {
             <span>Xem video giới thiệu</span>
           </div>
           <div className="flex flex-1 items-center justify-center gap-5 border-t border-white/35 pt-5 text-xs font-bold uppercase tracking-wider sm:gap-10 sm:text-sm">
-            <Link href="/" className="cvision-hero__step cvision-hero__step-active"><span>01</span><span>Trang chủ</span></Link>
-            <Link href="#jobs" className="cvision-hero__step"><span>02</span><span>Việc làm</span></Link>
-            <Link href="#contact" className="cvision-hero__step"><span>03</span><span>Doanh nghiệp</span></Link>
-            <Link href="#about" className="cvision-hero__step hidden sm:flex"><span>04</span><span>Về CVISION</span></Link>
+            <Link href="/" onClick={(event) => { event.preventDefault(); scrollToSection(); }} className="cvision-hero__step cvision-hero__step-active"><span>01</span><span>Trang chủ</span></Link>
+            <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-hero__step"><span>02</span><span>Việc làm</span></Link>
+            <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="cvision-hero__step"><span>03</span><span>Doanh nghiệp</span></Link>
+            <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-hero__step hidden sm:flex"><span>04</span><span>Về CVISION</span></Link>
           </div>
-          <Link href="#jobs" className="hidden flex-col items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white sm:flex">
+          <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="hidden flex-col items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white sm:flex">
             <span>Scroll to explore</span>
             <span className="text-3xl">↓</span>
           </Link>
@@ -695,6 +721,7 @@ export default function Home() {
           <div className="mt-8 text-center">
             <Link
               href="#jobs"
+              onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }}
               className="inline-block rounded-xl border border-white/60 px-7 py-3 font-bold text-white transition hover:bg-white hover:text-blue-700"
             >
               Khám phá cơ hội việc làm
