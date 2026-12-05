@@ -50,11 +50,7 @@ body {
   background-size: 22px 22px;
 }
 
-.cvision-glow {
-  position: relative;
-  isolation: isolate;
-}
-
+.cvision-glow { position: relative; isolation: isolate; }
 .cvision-glow::before {
   content: "";
   position: absolute;
@@ -69,111 +65,116 @@ body {
   pointer-events: none;
 }
 
+/* Header trong suốt phủ lên ảnh hero */
+.cvision-header {
+  background: linear-gradient(180deg, rgba(3, 15, 32, .58), rgba(3, 15, 32, 0));
+  color: #fff;
+}
+.cvision-nav-link {
+  position: relative;
+  padding: 9px 0;
+  color: rgba(255,255,255,.92);
+  transition: color .2s ease;
+}
+.cvision-nav-link:hover,
+.cvision-nav-link-active { color: #a5f3fc; }
+.cvision-nav-link-active::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #9cecf5;
+}
+
 /* Cinematic CVISION landing hero */
 .cvision-hero {
-  min-height: min(900px, calc(100svh - 72px));
+  min-height: 100svh;
   background: #071421;
   isolation: isolate;
 }
-
 .cvision-hero__image {
   position: absolute;
   inset: 0;
   z-index: -3;
-  background-image: url("/images/phuc-giang.jpg");
-  background-position: center 42%;
+  background-image: url("/images/cvision-hero.png");
+  background-position: center center;
   background-repeat: no-repeat;
   background-size: cover;
-  transform: scale(1.025);
-  animation: cvision-hero-drift 24s ease-in-out infinite alternate;
+  transform: scale(1.015);
+  animation: cvision-hero-drift 26s ease-in-out infinite alternate;
 }
-
 .cvision-hero__shade {
   position: absolute;
   inset: 0;
   z-index: -2;
   background:
-    linear-gradient(90deg, rgba(3, 12, 24, .88) 0%, rgba(3, 12, 24, .67) 48%, rgba(3, 12, 24, .24) 100%),
-    linear-gradient(0deg, rgba(3, 12, 24, .62) 0%, transparent 46%, rgba(3, 12, 24, .2) 100%);
+    linear-gradient(90deg, rgba(2, 15, 35, .78) 0%, rgba(2, 15, 35, .48) 43%, rgba(2, 15, 35, .08) 100%),
+    linear-gradient(0deg, rgba(2, 15, 35, .72) 0%, transparent 36%, rgba(2, 15, 35, .30) 100%);
 }
-
 .cvision-hero__grain {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: .12;
+  opacity: .10;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
 }
-
 .cvision-hero__title {
   text-wrap: balance;
   text-shadow: 0 8px 38px rgba(0, 0, 0, .24);
   animation: cvision-rise-in .9s cubic-bezier(.2,.75,.25,1) both;
 }
-
 .cvision-hero__title-accent {
-  color: #7de7f4;
-  -webkit-text-stroke: 1px rgba(255,255,255,.14);
-  text-shadow: 0 0 38px rgba(69, 218, 238, .28);
+  color: #9cecf5;
+  -webkit-text-stroke: 1px rgba(255,255,255,.12);
+  text-shadow: 0 0 38px rgba(69, 218, 238, .22);
 }
-
-.cvision-hero__eyebrow {
-  animation: cvision-rise-in .65s .08s both;
-}
-
-.cvision-hero__side {
-  animation: cvision-rise-in 1s .22s both;
-}
-
+.cvision-hero__eyebrow { animation: cvision-rise-in .65s .08s both; }
 .cvision-hero__primary {
-  background: linear-gradient(110deg, #8df0ed 0%, #b8f5e7 48%, #e8f6b2 100%);
+  background: linear-gradient(110deg, #9cecf5 0%, #b8f5e7 52%, #e8f6b2 100%);
   box-shadow: 0 12px 38px rgba(91, 225, 220, .22);
 }
-
-.cvision-hero__primary:hover {
-  box-shadow: 0 16px 44px rgba(91, 225, 220, .34);
+.cvision-hero__primary:hover { box-shadow: 0 16px 44px rgba(91, 225, 220, .34); }
+.cvision-hero__step {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: rgba(255,255,255,.72);
+  transition: color .2s ease;
 }
+.cvision-hero__step span:first-child { color: rgba(255,255,255,.55); }
+.cvision-hero__step:hover,
+.cvision-hero__step-active { color: #fff; }
+.cvision-hero__step-active span:last-child { border-bottom: 2px solid #9cecf5; padding-bottom: 7px; }
 
 @keyframes cvision-rise-in {
   from { opacity: 0; transform: translateY(24px); }
   to { opacity: 1; transform: translateY(0); }
 }
-
 @keyframes cvision-hero-drift {
-  from { transform: scale(1.025) translate3d(0, 0, 0); }
-  to { transform: scale(1.09) translate3d(-.6%, .4%, 0); }
+  from { transform: scale(1.015) translate3d(0, 0, 0); }
+  to { transform: scale(1.07) translate3d(-.45%, .3%, 0); }
 }
 
-::selection {
-  background: #b9e5ff;
-  color: #1763c6;
-}
-
+::selection { background: #b9e5ff; color: #1763c6; }
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: #f0f8ff; }
 ::-webkit-scrollbar-thumb { background: #9bd5fa; border-radius: 20px; }
 ::-webkit-scrollbar-thumb:hover { background: #58b8f5; }
 
 @media (max-width: 767px) {
-  .cvision-hero {
-    min-height: 760px;
-    min-height: min(820px, calc(100svh - 64px));
-  }
-  .cvision-hero__image { background-position: 58% center; }
+  .cvision-hero { min-height: 780px; min-height: max(780px, 100svh); }
+  .cvision-hero__image { background-position: 56% center; }
   .cvision-hero__shade {
     background:
-      linear-gradient(90deg, rgba(3, 12, 24, .82), rgba(3, 12, 24, .48)),
-      linear-gradient(0deg, rgba(3, 12, 24, .66), transparent 75%);
+      linear-gradient(90deg, rgba(2, 15, 35, .82), rgba(2, 15, 35, .45)),
+      linear-gradient(0deg, rgba(2, 15, 35, .76), transparent 78%);
   }
+  .cvision-hero__step { gap: 5px; font-size: 10px; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .cvision-hero__image,
-  .cvision-hero__title,
-  .cvision-hero__eyebrow,
-  .cvision-hero__side {
-    animation: none !important;
-  }
+  .cvision-hero__image, .cvision-hero__title, .cvision-hero__eyebrow { animation: none !important; }
 }

@@ -184,32 +184,23 @@ export default function Home() {
 
   return (
     <main className="min-h-screen bg-white text-slate-700">
-      {/* HEADER */}
-      <header className="sticky top-0 z-50 border-b border-white/60 bg-white/85 shadow-[0_8px_30px_rgba(15,23,42,.06)] backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
-          <Link href="/" aria-label="CVISION - Trang chủ" onClick={() => setMobileMenuOpen(false)}>
+      {/* HEADER — transparent overlay */}
+      <header className="cvision-header absolute inset-x-0 top-0 z-50">
+        <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
+          <Link href="/" aria-label="CVISION - Trang chủ" onClick={() => setMobileMenuOpen(false)} className="shrink-0">
             <SiteLogo size="large" />
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-semibold md:flex">
-            <Link href="/" className="text-blue-600">Trang chủ</Link>
-            <Link href="#jobs" className="transition hover:text-sky-500">Việc làm</Link>
-            <Link href="#services" className="transition hover:text-sky-500">Dịch vụ CV</Link>
-            <Link
-              href="/ai-career"
-              className="rounded-xl bg-violet-100 px-3 py-2 font-bold text-violet-700 transition hover:bg-violet-200"
-            >
-              ✨ AI phân tích CV
-            </Link>
-            <Link href="#about" className="transition hover:text-sky-500">Giới thiệu</Link>
-            <Link href="#contact" className="transition hover:text-sky-500">Liên hệ</Link>
+          <nav className="hidden items-center gap-7 text-sm font-semibold text-white lg:flex">
+            <Link href="/" className="cvision-nav-link cvision-nav-link-active">Trang chủ</Link>
+            <Link href="#jobs" className="cvision-nav-link">Việc làm</Link>
+            <Link href="/ai-career" className="cvision-nav-link">Ứng viên</Link>
+            <Link href="#contact" className="cvision-nav-link">Doanh nghiệp</Link>
+            <Link href="#about" className="cvision-nav-link">Về CVISION</Link>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/admin/login"
-              className="rounded-xl border border-sky-200 bg-white px-3 py-2.5 text-xs font-bold text-blue-600 shadow-sm transition hover:border-blue-400 hover:bg-sky-50 sm:px-4 sm:text-sm"
-            >
+          <div className="flex shrink-0 items-center gap-3">
+            <Link href="/admin/login" className="hidden rounded-xl border border-cyan-200/80 bg-white/5 px-6 py-3 text-sm font-bold text-white backdrop-blur-sm transition hover:bg-cyan-200 hover:text-slate-950 sm:inline-flex">
               Đăng nhập
             </Link>
             <button
@@ -218,7 +209,7 @@ export default function Home() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-public-navigation"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-200 bg-sky-50 text-xl font-bold text-sky-700 md:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/40 bg-black/20 text-xl font-bold text-white backdrop-blur-md lg:hidden"
             >
               {mobileMenuOpen ? "×" : "☰"}
             </button>
@@ -226,120 +217,79 @@ export default function Home() {
         </div>
 
         {mobileMenuOpen && (
-          <nav
-            id="mobile-public-navigation"
-            className="border-t border-sky-100 bg-white px-4 py-3 shadow-lg md:hidden"
-          >
-            <div className="mx-auto flex max-w-7xl flex-col gap-1">
-              <Link
-                href="/"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-blue-600 hover:bg-sky-50"
-              >
-                Trang chủ
-              </Link>
-              <Link
-                href="#jobs"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-sky-50"
-              >
-                Việc làm
-              </Link>
-              <Link
-                href="#services"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-sky-50"
-              >
-                Dịch vụ CV
-              </Link>
-              <Link
-                href="/ai-career"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl bg-violet-50 px-4 py-3 text-sm font-bold text-violet-700 hover:bg-violet-100"
-              >
-                ✨ AI phân tích CV
-              </Link>
-              <Link
-                href="#about"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-sky-50"
-              >
-                Giới thiệu
-              </Link>
-              <Link
-                href="#contact"
-                onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-sky-50"
-              >
-                Liên hệ
-              </Link>
+          <nav id="mobile-public-navigation" className="mx-4 rounded-2xl border border-white/15 bg-slate-950/90 p-3 text-white shadow-2xl backdrop-blur-xl lg:hidden">
+            <div className="flex flex-col gap-1">
+              {[
+                ["Trang chủ", "/"],
+                ["Việc làm", "#jobs"],
+                ["Ứng viên", "/ai-career"],
+                ["Doanh nghiệp", "#contact"],
+                ["Về CVISION", "#about"],
+                ["Đăng nhập", "/admin/login"],
+              ].map(([label, href]) => (
+                <Link key={label} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold transition hover:bg-white/10">
+                  {label}
+                </Link>
+              ))}
             </div>
           </nav>
         )}
       </header>
 
-      {/* CINEMATIC HERO — GTA VI INSPIRED */}
+      {/* CINEMATIC CVISION HERO */}
       <section className="cvision-hero relative isolate flex min-h-[760px] items-center overflow-hidden">
         <div className="cvision-hero__image" aria-hidden="true" />
         <div className="cvision-hero__shade" aria-hidden="true" />
         <div className="cvision-hero__grain" aria-hidden="true" />
-        <div className="relative z-10 mx-auto grid w-full max-w-7xl items-end gap-12 px-6 pb-24 pt-28 lg:grid-cols-[1.2fr_.8fr] lg:pb-28">
-          <div className="max-w-3xl text-white">
-            <div className="cvision-hero__eyebrow mb-7 inline-flex items-center gap-3 rounded-full border border-white/30 bg-black/20 px-5 py-2.5 text-xs font-bold uppercase tracking-[.24em] text-white/90 backdrop-blur-md">
-              <span className="h-2 w-2 rounded-full bg-cyan-300 shadow-[0_0_14px_#67e8f9]" />
-              Your career. Your next chapter.
-            </div>
-            <p className="mb-3 text-sm font-semibold uppercase tracking-[.38em] text-cyan-200">
-              Recruitment · Career · Technology
-            </p>
-            <h1 className="cvision-hero__title text-6xl font-black uppercase leading-[.88] tracking-[-.065em] sm:text-7xl md:text-8xl xl:text-[7.5rem]">
-              FIND YOUR
-              <span className="cvision-hero__title-accent block">NEXT</span>
-              <span className="block">CHAPTER<span className="text-cyan-300">.</span></span>
-            </h1>
-            <p className="mt-8 max-w-xl text-base leading-8 text-white/80 sm:text-lg">
-              Không chỉ tìm một công việc. Hãy tìm đúng cơ hội để phát triển.
-              CVISION kết nối ứng viên với doanh nghiệp và đồng hành trên hành trình sự nghiệp.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Link
-                href="#jobs"
-                className="cvision-hero__primary inline-flex items-center gap-3 rounded-full px-7 py-4 text-sm font-extrabold uppercase tracking-wider text-slate-950 transition hover:-translate-y-1"
-              >
-                Khám phá việc làm <span aria-hidden="true">↗</span>
-              </Link>
-              <Link
-                href="/cv-service"
-                className="inline-flex items-center rounded-full border border-white/50 bg-white/10 px-7 py-4 text-sm font-bold uppercase tracking-wider text-white backdrop-blur-md transition hover:border-cyan-200 hover:bg-white/20"
-              >
-                Thiết kế CV
-              </Link>
-            </div>
-            <div className="mt-14 flex flex-wrap gap-x-10 gap-y-4 border-t border-white/25 pt-6 text-xs font-semibold uppercase tracking-[.2em] text-white/65">
-              <span>01 — Discover</span>
-              <span>02 — Connect</span>
-              <span>03 — Grow</span>
-            </div>
-          </div>
 
-          <div className="cvision-hero__side hidden justify-self-end lg:block">
-            <div className="max-w-xs border-l border-cyan-200/70 pl-6 text-white">
-              <p className="text-xs font-bold uppercase tracking-[.28em] text-cyan-200">CVISION platform</p>
-              <p className="mt-4 text-2xl font-bold leading-tight">
-                Cơ hội mới bắt đầu từ một kết nối đúng.
-              </p>
-              <p className="mt-4 text-sm leading-7 text-white/65">
-                Tìm việc, chuẩn hóa hồ sơ và tiếp cận những cơ hội phù hợp với định hướng của bạn.
-              </p>
-              <Link href="/ai-career" className="mt-7 inline-flex items-center gap-3 text-sm font-bold text-cyan-200 transition hover:gap-5">
-                Khám phá AI Career <span aria-hidden="true">→</span>
+        <div className="relative z-10 mx-auto flex w-full max-w-[1500px] flex-col px-6 pb-36 pt-36 sm:px-10 lg:px-14">
+          <div className="max-w-3xl text-white">
+            <div className="cvision-hero__eyebrow mb-7 inline-flex items-center gap-3 rounded-lg border border-white/75 bg-white/5 px-5 py-2.5 text-sm font-bold uppercase tracking-[.08em] text-white backdrop-blur-sm">
+              <span aria-hidden="true">✳</span>
+              THE FUTURE OF WORK
+              <span aria-hidden="true">✦</span>
+            </div>
+
+            <h1 className="cvision-hero__title text-6xl font-black uppercase leading-[.9] tracking-[-.065em] sm:text-7xl md:text-8xl xl:text-[8.5rem]">
+              <span className="block italic">CVISION<span className="text-cyan-300">.</span></span>
+              <span className="cvision-hero__title-accent mt-3 block text-4xl italic leading-[1.05] sm:text-5xl md:text-6xl xl:text-[5.2rem]">
+                KẾT NỐI NHÂN TÀI.
+              </span>
+              <span className="cvision-hero__title-accent block text-4xl italic leading-[1.05] sm:text-5xl md:text-6xl xl:text-[5.2rem]">
+                KIẾN TẠO TƯƠNG LAI.
+              </span>
+            </h1>
+
+            <p className="mt-7 max-w-2xl text-base font-medium leading-8 text-white/90 sm:text-lg">
+              Nền tảng tuyển dụng thông minh, kết nối ứng viên tiềm năng với doanh nghiệp trong kỷ nguyên số.
+            </p>
+
+            <div className="mt-8 flex flex-wrap gap-4">
+              <Link href="#jobs" className="cvision-hero__primary inline-flex items-center gap-3 rounded-md px-8 py-4 text-base font-extrabold text-slate-950 transition hover:-translate-y-1">
+                Tìm việc làm <span aria-hidden="true">↗</span>
+              </Link>
+              <Link href="#contact" className="inline-flex items-center gap-3 rounded-md border border-white/75 bg-white/5 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-slate-950">
+                Tuyển dụng nhân tài
               </Link>
             </div>
           </div>
         </div>
-        <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-10 h-28 bg-gradient-to-t from-[#f4faff] to-transparent" />
-        <div className="absolute bottom-8 right-6 z-10 hidden items-center gap-3 text-[10px] font-bold uppercase tracking-[.25em] text-white/70 md:flex">
-          <span className="h-px w-12 bg-white/60" /> Scroll to explore
+
+        <div className="absolute bottom-8 left-6 right-6 z-10 mx-auto flex max-w-[1500px] items-end justify-between gap-6 px-0 text-white sm:left-10 sm:right-10 lg:left-14 lg:right-14">
+          <div className="hidden items-center gap-3 text-sm font-medium text-white sm:flex">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full border border-white/80 text-lg">▶</span>
+            <span>Xem video giới thiệu</span>
+          </div>
+          <div className="flex flex-1 items-center justify-center gap-5 border-t border-white/35 pt-5 text-xs font-bold uppercase tracking-wider sm:gap-10 sm:text-sm">
+            <Link href="/" className="cvision-hero__step cvision-hero__step-active"><span>01</span><span>Trang chủ</span></Link>
+            <Link href="#jobs" className="cvision-hero__step"><span>02</span><span>Việc làm</span></Link>
+            <Link href="#contact" className="cvision-hero__step"><span>03</span><span>Doanh nghiệp</span></Link>
+            <Link href="#about" className="cvision-hero__step hidden sm:flex"><span>04</span><span>Về CVISION</span></Link>
+          </div>
+          <Link href="#jobs" className="hidden flex-col items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white sm:flex">
+            <span>Scroll to explore</span>
+            <span className="text-3xl">↓</span>
+          </Link>
         </div>
       </section>
 
