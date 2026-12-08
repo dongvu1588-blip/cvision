@@ -1,3 +1,4 @@
+
 @import "tailwindcss";
 
 :root {
@@ -23,9 +24,7 @@
   --font-mono: var(--font-geist-mono);
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 html {
   scroll-behavior: smooth;
@@ -33,7 +32,7 @@ html {
   background: #071421;
 }
 
-/* Ảnh nền cố định phía sau toàn bộ trang chủ */
+/* Ảnh nền trang chủ */
 body {
   min-height: 100%;
   color: #fff;
@@ -48,14 +47,8 @@ body {
   background-attachment: fixed;
 }
 
-main.min-h-screen {
-  background: transparent !important;
-}
+main.min-h-screen { background: transparent !important; }
 
-/*
- * Các class cvision-* được giữ nguyên vì đang được sử dụng trong JSX.
- * Đổi tên class ở CSS mà không đổi đồng bộ trong component sẽ làm hỏng giao diện.
- */
 .cvision-gradient { background: var(--gradient-primary); }
 .cvision-gradient-soft { background: var(--gradient-soft); }
 .cvision-gradient-banner { background: var(--gradient-banner); }
@@ -85,41 +78,69 @@ main.min-h-screen {
   pointer-events: none;
 }
 
-/* Menu cố định phía trên */
+/* =========================================
+   HEADER - NỀN TRẮNG, CHỮ ĐEN
+========================================= */
+
 .cvision-header {
-  position: fixed;
+  position: fixed !important;
   top: 0;
   left: 0;
   right: 0;
   z-index: 50;
-  color: #fff;
-  background: linear-gradient(180deg, rgba(3,15,32,.86), rgba(3,15,32,.38));
-  border-bottom: 1px solid rgba(255,255,255,.10);
+  color: #111827 !important;
+  background: #ffffff !important;
+  background-image: none !important;
+  border-bottom: 1px solid #e5e7eb;
+  box-shadow: 0 2px 14px rgba(15,23,42,.07);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-.cvision-nav-link {
+/* Tất cả chữ và biểu tượng trong menu */
+.cvision-header,
+.cvision-header a,
+.cvision-header button,
+.cvision-header span,
+.cvision-header svg {
+  color: #111827 !important;
+}
+
+/* Menu điều hướng */
+.cvision-header .cvision-nav-link {
   position: relative;
   padding: 9px 0;
-  color: rgba(255,255,255,.92);
+  color: #111827 !important;
+  font-weight: 600;
   transition: color .2s ease;
   white-space: nowrap;
 }
 
-.cvision-nav-link:hover,
-.cvision-nav-link-active {
-  color: #a5f3fc;
+.cvision-header .cvision-nav-link:hover,
+.cvision-header .cvision-nav-link-active {
+  color: #0284c7 !important;
 }
 
-.cvision-nav-link-active::after {
+.cvision-header .cvision-nav-link-active::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   height: 2px;
-  background: #9cecf5;
+  background: #0284c7;
+}
+
+/* Nút đăng nhập */
+.cvision-header button {
+  color: #111827 !important;
+  border-color: #111827;
+  transition: all .2s ease;
+}
+
+.cvision-header button:hover {
+  background: #eff6ff;
+  color: #0284c7 !important;
 }
 
 /* Hero */
@@ -227,28 +248,14 @@ main.min-h-screen {
   color: #9cecf5;
 }
 
-#jobs article {
-  background: rgba(255,255,255,.96);
-}
-
-#jobs article h3 {
-  color: #172554;
-}
-
-#jobs article p {
-  color: #64748b;
-}
-
-#jobs article span {
-  color: inherit;
-}
-
+#jobs article { background: rgba(255,255,255,.96); }
+#jobs article h3 { color: #172554; }
+#jobs article p { color: #64748b; }
+#jobs article span { color: inherit; }
 #jobs input,
-#jobs button {
-  color: #1e3a8a;
-}
+#jobs button { color: #1e3a8a; }
 
-/* Dịch vụ CV và liên hệ vẫn có nền riêng */
+/* Dịch vụ CV và liên hệ */
 #services {
   background: rgba(224,242,254,.91) !important;
   backdrop-filter: blur(10px);
@@ -259,52 +266,27 @@ main.min-h-screen {
   background: linear-gradient(135deg,rgba(14,116,180,.91),rgba(30,64,175,.94)) !important;
 }
 
-footer {
-  background: rgba(3,15,32,.96) !important;
-}
+footer { background: rgba(3,15,32,.96) !important; }
 
+/* Animation */
 @keyframes cvision-rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes cvision-hero-drift {
-  from {
-    transform: scale(1.015) translate3d(0,0,0);
-  }
-  to {
-    transform: scale(1.07) translate3d(-.45%,.3%,0);
-  }
+  from { transform: scale(1.015) translate3d(0,0,0); }
+  to { transform: scale(1.07) translate3d(-.45%,.3%,0); }
 }
 
-::selection {
-  background: #b9e5ff;
-  color: #1763c6;
-}
+/* Scrollbar */
+::selection { background: #b9e5ff; color: #1763c6; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: #071421; }
+::-webkit-scrollbar-thumb { background: #58b8f5; border-radius: 20px; }
+::-webkit-scrollbar-thumb:hover { background: #9bd5fa; }
 
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #071421;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #58b8f5;
-  border-radius: 20px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #9bd5fa;
-}
-
+/* Mobile */
 @media (max-width: 767px) {
   body {
     background-attachment: scroll;
@@ -316,9 +298,7 @@ footer {
     min-height: max(780px,100svh);
   }
 
-  .cvision-hero__image {
-    background-position: 56% center;
-  }
+  .cvision-hero__image { background-position: 56% center; }
 
   .cvision-hero__shade {
     background:
@@ -332,14 +312,13 @@ footer {
   }
 
   .cvision-header {
-    background: rgba(3,15,32,.92);
+    background: #ffffff !important;
   }
 }
 
+/* Giảm chuyển động */
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
 
   .cvision-hero__image,
   .cvision-hero__title,
