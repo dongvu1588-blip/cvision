@@ -2,23 +2,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-export const dynamic = "force-dynamic";
-
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
-  // Chỉ sử dụng khóa bí mật phía server.
   const serviceKey =
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.SUPABASE_SECRET_KEY;
 
-  if (!url) {
-    throw new Error("Thiếu NEXT_PUBLIC_SUPABASE_URL trên Vercel.");
-  }
-
-  if (!serviceKey) {
+  if (!url || !serviceKey) {
     throw new Error(
-      "Thiếu SUPABASE_SERVICE_ROLE_KEY trên Vercel. Hãy bổ sung khóa Service Role trong Environment Variables."
+      "Thiếu cấu hình Supabase URL hoặc Service Role/Secret Key trên server."
     );
   }
 
@@ -132,7 +125,9 @@ function addBillingPeriod(
   return end;
 }
 
-async function getAllAuthUsers(adminClient: ReturnType<typeof getAdminClient>) {
+async function getAllAuthUsers(
+  adminClient: ReturnType<typeof getAdminClient>
+) {
   const users = new Map<string, string>();
 
   for (let page = 1; page <= 100; page++) {
@@ -211,7 +206,10 @@ export async function GET(request: NextRequest) {
     const authUsers = await getAllAuthUsers(adminClient);
 
     // Lấy gói mới nhất của từng khách hàng.
-    const latestByUser = new Map<string, (typeof subscriptions)[number]>();
+    const latestByUser = new Map<
+      string,
+      (typeof subscriptions)[number]
+    >();
 
     for (const subscription of subscriptions || []) {
       if (!latestByUser.has(subscription.user_id)) {
@@ -292,8 +290,11 @@ export async function POST(request: NextRequest) {
 
     const { adminClient } = auth;
 
-    // Kiểm tra khách hàng có tồn tại và đúng vai trò không.
-    const { data: customer, error: customerError } = await adminClient
+    // Chỉ cấp gói cho tài khoản có role candidate.
+    const {
+      data: customer,
+      error: customerError,
+    } = await adminClient
       .from("profiles")
       .select("id, role")
       .eq("id", userId)

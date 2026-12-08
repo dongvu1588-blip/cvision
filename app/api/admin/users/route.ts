@@ -2,32 +2,38 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
-export const dynamic = "force-dynamic";
-
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  if (!url || !serviceRoleKey) {
+  const serviceKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SECRET_KEY;
+
+  if (!url || !serviceKey) {
     throw new Error("Thiếu cấu hình Supabase server.");
   }
 
-  return createClient(url, serviceRoleKey, {
+  return createClient(url, serviceKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
+      detectSessionInUrl: false,
     },
   });
 }
 
 async function verifyAdmin(request: NextRequest) {
   const authorization = request.headers.get("authorization") || "";
+
   const token = authorization.startsWith("Bearer ")
     ? authorization.slice(7).trim()
     : "";
 
   if (!token) {
-    return { error: "Bạn chưa đăng nhập.", status: 401 as const };
+    return {
+      error: "Bạn chưa đăng nhập.",
+      status: 401 as const,
+    };
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,13 +42,17 @@ async function verifyAdmin(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !anonKey) {
-    return { error: "Thiếu cấu hình Supabase.", status: 500 as const };
+    return {
+      error: "Thiếu cấu hình Supabase.",
+      status: 500 as const,
+    };
   }
 
   const authClient = createClient(url, anonKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,
+      detectSessionInUrl: false,
     },
   });
 
@@ -57,7 +67,10 @@ async function verifyAdmin(request: NextRequest) {
 
   const adminClient = getAdminClient();
 
-  const { data: profile, error: profileError } = await adminClient
+  const {
+    data: profile,
+    error: profileError,
+  } = await adminClient
     .from("profiles")
     .select("id, role")
     .eq("id", data.user.id)
@@ -97,7 +110,10 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const { data, error } = await auth.adminClient
+    const {
+      data,
+      error,
+    } = await auth.adminClient
       .from("profiles")
       .select("id, full_name, role")
       .in("role", ["admin", "recruiter"])
@@ -165,23 +181,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: created, error: createError } =
-      await auth.adminClient.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: {
-          full_name: fullName,
-          role,
-        },
-      });
+    // Tạo tài khoản trong Supabase Auth.
+    const {
+      data: created,
+      error: createError,
+    } = await auth.adminClient.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+      user_metadata: {
+        full_name: fullName,
+        role,
+      },
+    });
 
     if (createError || !created.user) {
-      const message = createError?.message || "Không tạo được tài khoản.";
+      const message =
+        createError?.message || "Không tạo được tài khoản.";
 
       if (
         message.toLowerCase().includes("already") ||
-        message.toLowerCase().includes("registered")
+        message.toLowerCase().includes("registered") ||
+        message.toLowerCase().includes("exists")
       ) {
         return NextResponse.json(
           { error: "Email này đã được đăng ký trong hệ thống." },
@@ -195,8 +216,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Tạo hồ sơ với đúng vai trò đã chọn.
-    const { error: profileError } = await auth.adminClient
+    // Tạo hồ sơ và gán đúng vai trò.
+    const {
+      error: profileError,
+    } = await auth.adminClient
       .from("profiles")
       .upsert(
         {
@@ -210,8 +233,18 @@ export async function POST(request: NextRequest) {
       );
 
     if (profileError) {
-      // Xóa tài khoản Auth nếu tạo hồ sơ thất bại.
-      await auth.adminClient.auth.admin.deleteUser(created.user.id);
+      // Xóa tài khoản Auth nếu không tạo được hồ sơ.
+      const { error: deleteError } =
+        await auth.adminClient.auth.admin.deleteUser(
+          created.user.id
+        );
+
+      if (deleteError) {
+        console.error(
+          "Rollback created auth user failed:",
+          deleteError
+        );
+      }
 
       throw new Error(
         "Tạo hồ sơ tài khoản thất bại: " + profileError.message
@@ -286,12 +319,14 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const { data: targetUser, error: targetError } =
-      await auth.adminClient
-        .from("profiles")
-        .select("id, role")
-        .eq("id", userId)
-        .maybeSingle();
+    const {
+      data: targetUser,
+      error: targetError,
+    } = await auth.adminClient
+      .from("profiles")
+      .select("id, role")
+      .eq("id", userId)
+      .maybeSingle();
 
     if (targetError || !targetUser) {
       return NextResponse.json(
@@ -309,11 +344,12 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const { error: updateError } =
-      await auth.adminClient.auth.admin.updateUserById(
-        userId,
-        { password: newPassword }
-      );
+    const {
+      error: updateError,
+    } = await auth.adminClient.auth.admin.updateUserById(
+      userId,
+      { password: newPassword }
+    );
 
     if (updateError) {
       return NextResponse.json(
