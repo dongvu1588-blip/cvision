@@ -27,14 +27,6 @@ type SkillGapItem = {
   action: string;
 };
 
-type SkillGapItem = {
-  skill: string;
-  status: "ready" | "develop" | "missing";
-  priority: "high" | "medium" | "low";
-  reason: string;
-  action: string;
-};
-
 type CareerReport = {
   profile_summary: string;
   career_readiness_score: number;

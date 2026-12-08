@@ -4,6 +4,14 @@ import { NextRequest, NextResponse } from "next/server";
 
 type Candidate = Record<string, unknown>;
 
+type SkillGapItem = {
+  skill: string;
+  status: "ready" | "develop" | "missing";
+  priority: "high" | "medium" | "low";
+  reason: string;
+  action: string;
+};
+
 function cleanText(value: unknown, max = 4000): string {
   if (typeof value === "string") return value.trim().slice(0, max);
   if (typeof value === "number") return String(value);
