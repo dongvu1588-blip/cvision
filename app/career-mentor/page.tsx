@@ -19,11 +19,28 @@ type Candidate = {
   [key: string]: unknown;
 };
 
+type SkillGapItem = {
+  skill: string;
+  status: "ready" | "develop" | "missing";
+  priority: "high" | "medium" | "low";
+  reason: string;
+  action: string;
+};
+
+type SkillGapItem = {
+  skill: string;
+  status: "ready" | "develop" | "missing";
+  priority: "high" | "medium" | "low";
+  reason: string;
+  action: string;
+};
+
 type CareerReport = {
   profile_summary: string;
   career_readiness_score: number;
   strengths: string[];
   improvement_areas: string[];
+  skill_gap: SkillGapItem[];
   suggested_roles: { title: string; reason: string }[];
   job_matches: {
     job_id: string;
@@ -47,6 +64,7 @@ const emptyReport: CareerReport = {
   career_readiness_score: 0,
   strengths: [],
   improvement_areas: [],
+  skill_gap: [],
   suggested_roles: [],
   job_matches: [],
   roadmap: [],
@@ -338,6 +356,34 @@ export default function CareerMentorPage() {
                     <ul className="mt-3 space-y-2 text-sm text-slate-600">{report.improvement_areas?.map((item, i) => <li key={i}>• {item}</li>)}</ul>
                   </div>
                 </div>
+              </div>
+
+              <div className="rounded-3xl border border-indigo-100 bg-white p-5 shadow-sm md:p-7">
+                <p className="text-xs font-bold tracking-widest text-indigo-600">PHÂN TÍCH KHOẢNG CÁCH NĂNG LỰC</p>
+                <h3 className="mt-1 text-xl font-extrabold text-slate-900">Skill Gap Analysis</h3>
+                <p className="mt-1 text-sm text-slate-500">Đối chiếu thông tin hồ sơ với vị trí mục tiêu. “Chưa thấy bằng chứng” không đồng nghĩa bạn chắc chắn chưa có kỹ năng đó.</p>
+                {report.skill_gap?.length ? (
+                  <div className="mt-5 space-y-3">
+                    {report.skill_gap.map((item, i) => {
+                      const statusLabel = item.status === "ready" ? "Đã có bằng chứng" : item.status === "missing" ? "Chưa thấy bằng chứng" : "Nên phát triển";
+                      const statusClass = item.status === "ready" ? "bg-emerald-50 text-emerald-700" : item.status === "missing" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800";
+                      const priorityLabel = item.priority === "high" ? "Ưu tiên cao" : item.priority === "low" ? "Ưu tiên thấp" : "Ưu tiên vừa";
+                      return (
+                        <div key={`${item.skill}-${i}`} className="rounded-2xl border border-slate-200 p-4">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h4 className="font-bold text-slate-900">{item.skill}</h4>
+                            <div className="flex flex-wrap gap-2">
+                              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${statusClass}`}>{statusLabel}</span>
+                              <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">{priorityLabel}</span>
+                            </div>
+                          </div>
+                          <p className="mt-2 text-sm leading-6 text-slate-600">{item.reason}</p>
+                          <p className="mt-2 rounded-xl bg-blue-50 p-3 text-sm leading-6 text-blue-900"><strong>Hành động:</strong> {item.action}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : <p className="mt-4 text-sm text-slate-500">Chưa có dữ liệu Skill Gap chi tiết trong báo cáo này.</p>}
               </div>
 
               <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">

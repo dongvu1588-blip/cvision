@@ -114,6 +114,27 @@ function safeObjectArray(
   });
 }
 
+function safeSkillGap(value: unknown): SkillGapItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 12).flatMap((entry): SkillGapItem[] => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+    const item = entry as Record<string, unknown>;
+    const skill = cleanText(item.skill, 160);
+    const status =
+      item.status === "ready" || item.status === "develop" || item.status === "missing"
+        ? item.status
+        : "develop";
+    const priority =
+      item.priority === "high" || item.priority === "medium" || item.priority === "low"
+        ? item.priority
+        : "medium";
+    const reason = cleanText(item.reason, 700);
+    const action = cleanText(item.action, 700);
+    if (!skill) return [];
+    return [{ skill, status, priority, reason, action }];
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -210,10 +231,22 @@ Trả về DUY NHẤT JSON hợp lệ theo cấu trúc:
     "reason":"lý do phù hợp dựa trên dữ liệu",
     "missing_skills":["string"]
   }],
-  "roadmap": [{"period":"0-3 tháng","goals":["string"]}],
+  "roadmap": [
+    {"period":"30 ngày","goals":["string"]},
+    {"period":"90 ngày","goals":["string"]},
+    {"period":"1 năm","goals":["string"]},
+    {"period":"3 năm","goals":["string"]}
+  ],
   "interview_tips": ["string"],
   "next_steps": ["string"]
 }
+YÊU CẦU CHẤT LƯỢNG:
+- skill_gap có 4-10 kỹ năng nếu dữ liệu đủ; phân biệt rõ đã có bằng chứng, cần phát triển, và chưa thấy bằng chứng.
+- Không tự kết luận người dùng không có kỹ năng chỉ vì CV không nhắc tới; dùng trạng thái "missing" với cách diễn đạt "chưa thấy bằng chứng trong hồ sơ".
+- Ưu tiên kỹ năng liên quan trực tiếp đến target_role. Nếu không có target_role, suy ra nhóm vị trí phù hợp từ hồ sơ và nói rõ đây là gợi ý.
+- Mỗi hành động phải cụ thể, có thể thực hiện và phù hợp với mức kinh nghiệm.
+- roadmap nên có đủ 30 ngày, 90 ngày, 1 năm, 3 năm; nếu thông tin không đủ, nêu giả định thay vì bịa.
+- Không tự bịa chứng chỉ, trường học, mức lương, số liệu tuyển dụng hay yêu cầu JD.
 Tối đa 5 suggested_roles, 5 job_matches, 5 mục mỗi mảng hướng dẫn. Viết bằng tiếng Việt.
 `;
       const response = await generateWithFallback(ai, prompt, true);
@@ -255,6 +288,7 @@ Tối đa 5 suggested_roles, 5 job_matches, 5 mục mỗi mảng hướng dẫn.
           career_readiness_score: Math.max(0, Math.min(100, Number(report.career_readiness_score) || 0)),
           strengths: safeStringArray(report.strengths),
           improvement_areas: safeStringArray(report.improvement_areas),
+          skill_gap: safeSkillGap(report.skill_gap),
           suggested_roles: safeObjectArray(report.suggested_roles, 5, ["title", "reason"]),
           job_matches: safeMatches.slice(0, 5),
           roadmap: safeObjectArray(report.roadmap, 6, ["period", "goals"]),
