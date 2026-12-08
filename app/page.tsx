@@ -23,7 +23,7 @@ type PublicJob = {
   created_at: string | null;
 };
 
-const CONTACT_PHONE = "0399854187";
+const CONTACT_PHONE = "0865023960";
 const CONTACT_EMAIL = "thanhdongvu1588@gmail.com";
 
 const GMAIL_SUBJECT = encodeURIComponent("Ứng tuyển việc làm - D-CAREER");
