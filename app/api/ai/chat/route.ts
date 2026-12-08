@@ -1,19 +1,90 @@
 
 import { GoogleGenAI } from "@google/genai";
+import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+
+export const dynamic = "force-dynamic";
+
+const CONTACT_PHONE = "0399854187";
+const CONTACT_ZALO = "https://zalo.me/0399854187";
+
+const CV_SERVICES = [
+  {
+    name: "BASIC",
+    price: "19.000 VNĐ",
+    features: [
+      "Thiết kế CV theo mẫu có sẵn",
+      "Chỉnh sửa thông tin cá nhân",
+      "Sắp xếp bố cục và định dạng",
+      "Bàn giao file PDF",
+    ],
+  },
+  {
+    name: "PROFESSIONAL",
+    price: "39.000 VNĐ",
+    features: [
+      "Thiết kế CV theo ngành nghề",
+      "Chỉnh sửa và tối ưu nội dung",
+      "Sắp xếp kinh nghiệm và kỹ năng",
+      "Tối ưu bố cục chuyên nghiệp",
+      "Bàn giao PDF và file chỉnh sửa",
+    ],
+  },
+  {
+    name: "PREMIUM",
+    price: "69.000 VNĐ",
+    features: [
+      "Thiết kế CV theo vị trí ứng tuyển",
+      "Tối ưu nội dung và từ khóa CV",
+      "Tư vấn định hướng hồ sơ ứng tuyển",
+      "Hỗ trợ tối ưu LinkedIn cơ bản",
+    ],
+  },
+];
+
+type PublicJob = {
+  id: string;
+  title: string;
+  company_name: string | null;
+  location: string | null;
+  salary: string | null;
+  description: string | null;
+  requirements: string | null;
+  status: string;
+  created_at: string | null;
+};
 
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!apiKey) {
       return NextResponse.json(
-        { error: "Chưa cấu hình GEMINI_API_KEY trong môi trường." },
+        { success: false, error: "Chưa cấu hình GEMINI_API_KEY." },
         { status: 500 }
       );
     }
 
-    const body = await request.json();
+    if (!supabaseUrl || !serviceRoleKey) {
+      return NextResponse.json(
+        { success: false, error: "Máy chủ chưa cấu hình Supabase." },
+        { status: 500 }
+      );
+    }
+
+    let body: { message?: unknown };
+
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json(
+        { success: false, error: "Dữ liệu gửi lên không hợp lệ." },
+        { status: 400 }
+      );
+    }
+
     const message = body.message;
 
     if (
@@ -22,32 +93,130 @@ export async function POST(request: NextRequest) {
       message.length > 4000
     ) {
       return NextResponse.json(
-        { error: "Tin nhắn không hợp lệ hoặc quá dài." },
+        {
+          success: false,
+          error: "Tin nhắn không hợp lệ hoặc quá dài.",
+        },
         { status: 400 }
       );
     }
 
+    // Kết nối Supabase phía máy chủ.
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
+
+    // Chỉ lấy các công việc đã được đưa vào danh sách công khai.
+    const { data: jobs, error: jobsError } = await supabase
+      .from("public_active_jobs")
+      .select(
+        "id, title, company_name, location, salary, description, requirements, status, created_at"
+      )
+      .order("created_at", { ascending: false })
+      .limit(60);
+
+    if (jobsError) {
+      console.error("Chatbot job query error:", jobsError);
+
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Hiện chưa thể truy xuất dữ liệu tuyển dụng. Bạn vui lòng thử lại sau hoặc liên hệ tư vấn viên.",
+        },
+        { status: 503 }
+      );
+    }
+
+    const safeJobs: PublicJob[] = (jobs || []).map((job) => ({
+      id: String(job.id),
+      title: String(job.title || ""),
+      company_name: job.company_name || null,
+      location: job.location || null,
+      salary: job.salary || null,
+      description: job.description || null,
+      requirements: job.requirements || null,
+      status: String(job.status || ""),
+      created_at: job.created_at || null,
+    }));
+
+    const jobData = safeJobs.map((job) => ({
+      ma_cong_viec: job.id,
+      vi_tri: job.title,
+      cong_ty: job.company_name || "Chưa cập nhật",
+      dia_diem: job.location || "Chưa cập nhật",
+      muc_luong: job.salary || "Chưa cập nhật",
+      mo_ta: job.description || "Chưa cập nhật",
+      yeu_cau: job.requirements || "Chưa cập nhật",
+      trang_thai: job.status,
+      ngay_dang: job.created_at || "Chưa cập nhật",
+    }));
+
     const ai = new GoogleGenAI({ apiKey });
+
+    const systemPrompt = `
+Bạn là trợ lý tư vấn tuyển dụng và dịch vụ CV chính thức của D-CAREER.
+
+NHIỆM VỤ:
+- Tư vấn tìm việc theo ngành nghề, vị trí, địa điểm, mức lương và kinh nghiệm.
+- Giới thiệu việc làm đang tuyển dựa trên dữ liệu Supabase được cung cấp.
+- Tư vấn các gói dịch vụ CV của D-CAREER.
+- Hướng dẫn chuẩn bị CV, phỏng vấn và định hướng nghề nghiệp.
+- Hướng dẫn khách hàng liên hệ tư vấn viên khi cần hỗ trợ trực tiếp.
+
+QUY TẮC BẮT BUỘC:
+1. Chỉ được giới thiệu công việc xuất hiện trong DANH SÁCH VIỆC LÀM bên dưới.
+2. Không tự tạo tên công ty, vị trí, địa điểm, mức lương hoặc yêu cầu tuyển dụng.
+3. Nếu dữ liệu một công việc ghi "Chưa cập nhật", hãy nói rõ thông tin đó chưa được cập nhật.
+4. Nếu không tìm thấy công việc phù hợp, hãy nói chưa tìm thấy vị trí phù hợp trong danh sách hiện tại. Có thể hỏi khách hàng muốn mở rộng địa điểm hoặc mức lương không.
+5. Không khẳng định một công việc còn tuyển nếu dữ liệu không thể hiện rõ. Danh sách được lấy từ view public_active_jobs.
+6. Khi tư vấn dịch vụ CV, chỉ sử dụng tên gói, giá và quyền lợi trong BẢNG GIÁ DỊCH VỤ.
+7. Không tự giảm giá, khuyến mại hoặc cam kết kết quả tuyển dụng.
+8. Nếu khách hỏi trạng thái hồ sơ ứng tuyển cá nhân, hãy giải thích rằng bạn chưa thể tra cứu trạng thái hồ sơ cá nhân qua cuộc trò chuyện này. Hướng dẫn họ liên hệ tư vấn viên.
+9. Không yêu cầu khách gửi mật khẩu, OTP hoặc thông tin thanh toán nhạy cảm.
+10. Không nói rằng bạn đã lưu hồ sơ, đã gửi CV hoặc đã đăng ký dịch vụ nếu hệ thống chưa thực hiện thao tác đó.
+11. Trả lời bằng tiếng Việt, thân thiện, rõ ràng, dễ đọc. Ưu tiên câu trả lời ngắn gọn và có gạch đầu dòng.
+12. Nếu khách chưa cung cấp đủ thông tin tìm việc, hãy hỏi từng thông tin cần thiết, không hỏi dồn quá nhiều câu.
+
+BẢNG GIÁ DỊCH VỤ CV:
+${JSON.stringify(CV_SERVICES, null, 2)}
+
+DANH SÁCH VIỆC LÀM THỰC TẾ TỪ SUPABASE:
+${JSON.stringify(jobData, null, 2)}
+
+THÔNG TIN LIÊN HỆ:
+- Hotline: ${CONTACT_PHONE}
+- Zalo tư vấn: ${CONTACT_ZALO}
+
+Khi khách muốn gặp nhân viên, cần tư vấn trực tiếp, đăng ký dịch vụ hoặc cần hỗ trợ thêm, hãy cung cấp hotline và đường dẫn Zalo ở trên.
+
+Lưu ý: Dữ liệu việc làm và bảng giá ở trên là nguồn thông tin chính thức. Không được làm sai lệch dữ liệu.
+`;
 
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
-      contents:
-        "Bạn là trợ lý AI của CVISION, nền tảng tuyển dụng và dịch vụ CV tại Việt Nam. " +
-        "Hãy trả lời bằng tiếng Việt, thân thiện, dễ hiểu và hữu ích. " +
-        "Không tự bịa thông tin tuyển dụng hoặc doanh nghiệp.\n\n" +
-        "Câu hỏi của người dùng: " +
-        message.trim(),
+      contents: `${systemPrompt}\n\nTIN NHẮN CỦA KHÁCH HÀNG:\n${message.trim()}`,
     });
+
+    const reply =
+      response.text?.trim() ||
+      "Xin lỗi, mình chưa thể tạo câu trả lời. Bạn vui lòng thử lại nhé.";
 
     return NextResponse.json({
       success: true,
-      reply: response.text || "Xin lỗi, AI chưa tạo được câu trả lời.",
+      reply,
     });
   } catch (error) {
-    console.error("Gemini API error:", error);
+    console.error("D-CAREER chatbot error:", error);
 
     return NextResponse.json(
-      { error: "Không thể kết nối Gemini. Vui lòng thử lại sau." },
+      {
+        success: false,
+        error: "Không thể kết nối trợ lý D-CAREER. Vui lòng thử lại sau.",
+      },
       { status: 500 }
     );
   }
