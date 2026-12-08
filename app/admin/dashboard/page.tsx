@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
@@ -65,6 +66,7 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   const isAdmin = profile?.role === "admin";
 
@@ -182,6 +184,49 @@ export default function Dashboard() {
   }, [router]);
 
   useEffect(() => {
+    let active = true;
+
+    async function loadBrandLogo() {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("logo_url")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (active && !error && data?.logo_url) {
+        setLogoUrl(data.logo_url);
+      }
+    }
+
+    loadBrandLogo();
+
+    const channel = supabase
+      .channel("admin-dashboard-logo-updates")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "site_settings",
+          filter: "id=eq.1",
+        },
+        (payload) => {
+          const nextUrl = (
+            payload.new as { logo_url?: string | null } | null
+          )?.logo_url;
+
+          if (nextUrl) setLogoUrl(nextUrl);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  useEffect(() => {
     loadDashboard();
   }, [loadDashboard]);
 
@@ -203,8 +248,21 @@ export default function Dashboard() {
       {/* MOBILE HEADER */}
       <div className="fixed inset-x-0 top-0 z-40 flex h-[68px] items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm lg:hidden">
         <Link href="/" className="flex items-center gap-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-xl font-black text-white">
-            D
+          <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+            {logoUrl ? (
+              <Image
+                src={logoUrl}
+                alt="Logo D-CAREER"
+                fill
+                unoptimized
+                sizes="40px"
+                className="object-contain"
+              />
+            ) : (
+              <span className="flex h-full w-full items-center justify-center rounded-xl bg-blue-600 text-xl font-black text-white">
+                D
+              </span>
+            )}
           </span>
 
           <span className="text-xl font-black text-slate-900">
@@ -303,8 +361,21 @@ export default function Dashboard() {
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-[250px] flex-col border-r border-slate-200 bg-white px-5 py-7 text-slate-800 lg:flex">
 
           <Link href="/" className="mb-12 flex items-center gap-3 px-2">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-xl font-black text-white">
-              D
+            <div className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white">
+              {logoUrl ? (
+                <Image
+                  src={logoUrl}
+                  alt="Logo D-CAREER"
+                  fill
+                  unoptimized
+                  sizes="44px"
+                  className="object-contain"
+                />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center rounded-xl bg-blue-600 text-xl font-black text-white">
+                  D
+                </span>
+              )}
             </div>
 
             <div>

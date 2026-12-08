@@ -1,7 +1,7 @@
-
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
@@ -12,6 +12,50 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [forgotMode, setForgotMode] = useState(false);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadLogo() {
+      const { data, error } = await supabase
+        .from("site_settings")
+        .select("logo_url")
+        .eq("id", 1)
+        .maybeSingle();
+
+      if (active && !error && data?.logo_url) {
+        setLogoUrl(data.logo_url);
+      }
+    }
+
+    loadLogo();
+
+    const channel = supabase
+      .channel("admin-login-logo-updates")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "site_settings",
+          filter: "id=eq.1",
+        },
+        (payload) => {
+          const nextUrl = (
+            payload.new as { logo_url?: string | null } | null
+          )?.logo_url;
+
+          if (nextUrl) setLogoUrl(nextUrl);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, []);
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -119,8 +163,19 @@ export default function LoginPage() {
           <div className="pointer-events-none absolute inset-0 opacity-15 [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:22px_22px]" />
 
           <div className="relative">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-3xl font-black shadow-lg backdrop-blur">
-              D
+            <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/30 bg-white/15 shadow-lg backdrop-blur">
+              {logoUrl ? (
+                <Image
+                  src={logoUrl}
+                  alt="Logo D-CAREER"
+                  fill
+                  unoptimized
+                  sizes="56px"
+                  className="object-contain p-1"
+                />
+              ) : (
+                <span className="text-3xl font-black">D</span>
+              )}
             </div>
             <h1 className="mt-6 text-4xl font-black tracking-tight">
               D-CAREER
@@ -157,8 +212,21 @@ export default function LoginPage() {
             className="w-full max-w-md"
           >
             <div className="mb-8 text-center md:text-left">
-              <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-2xl font-black text-white shadow-lg shadow-sky-200 md:hidden">
-                D
+              <div className="relative mx-auto mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-sky-200 md:hidden">
+                {logoUrl ? (
+                  <Image
+                    src={logoUrl}
+                    alt="Logo D-CAREER"
+                    fill
+                    unoptimized
+                    sizes="56px"
+                    className="object-contain p-1"
+                  />
+                ) : (
+                  <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sky-400 to-blue-600 text-2xl font-black text-white">
+                    D
+                  </span>
+                )}
               </div>
 
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
