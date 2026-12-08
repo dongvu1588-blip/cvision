@@ -307,18 +307,6 @@ export default function Home() {
                 CV AI & Việc làm
               </Link>
               <Link
-                href="/career-mentor"
-                className="inline-flex items-center gap-3 rounded-md border border-violet-200/80 bg-violet-500/20 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-violet-200 hover:text-slate-950"
-              >
-                Career Mentor AI <span aria-hidden="true">✦</span>
-              </Link>
-              <Link
-                href="/career-discovery"
-                className="inline-flex items-center gap-3 rounded-md border border-emerald-200/80 bg-emerald-500/20 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-emerald-200 hover:text-slate-950"
-              >
-                Khám phá nghề nghiệp <span aria-hidden="true">↗</span>
-              </Link>
-              <Link
                 href="#services"
                 onClick={(event) => { event.preventDefault(); scrollToSection("services"); }}
                 className="inline-flex items-center gap-3 rounded-md border border-cyan-200/80 bg-cyan-300/10 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-cyan-200 hover:text-slate-950"

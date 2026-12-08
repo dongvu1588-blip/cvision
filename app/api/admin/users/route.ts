@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
+export const dynamic = "force-dynamic";
+
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -19,17 +21,13 @@ function getAdminClient() {
 }
 
 async function verifyAdmin(request: NextRequest) {
-  const authorization = request.headers.get("authorization");
-
-  const token = authorization?.startsWith("Bearer ")
-    ? authorization.slice(7)
+  const authorization = request.headers.get("authorization") || "";
+  const token = authorization.startsWith("Bearer ")
+    ? authorization.slice(7).trim()
     : "";
 
   if (!token) {
-    return {
-      error: "Bạn chưa đăng nhập.",
-      status: 401 as const,
-    };
+    return { error: "Bạn chưa đăng nhập.", status: 401 as const };
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -38,10 +36,7 @@ async function verifyAdmin(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!url || !anonKey) {
-    return {
-      error: "Thiếu cấu hình Supabase.",
-      status: 500 as const,
-    };
+    return { error: "Thiếu cấu hình Supabase.", status: 500 as const };
   }
 
   const authClient = createClient(url, anonKey, {
@@ -62,14 +57,22 @@ async function verifyAdmin(request: NextRequest) {
 
   const adminClient = getAdminClient();
 
-  const { data: profile, error: profileError } =
-    await adminClient
-      .from("profiles")
-      .select("id, role")
-      .eq("id", data.user.id)
-      .single();
+  const { data: profile, error: profileError } = await adminClient
+    .from("profiles")
+    .select("id, role")
+    .eq("id", data.user.id)
+    .maybeSingle();
 
-  if (profileError || profile?.role !== "admin") {
+  if (profileError) {
+    console.error("Verify admin error:", profileError);
+
+    return {
+      error: "Không thể kiểm tra quyền quản trị.",
+      status: 500 as const,
+    };
+  }
+
+  if (profile?.role !== "admin") {
     return {
       error: "Chỉ Admin mới được quản lý tài khoản.",
       status: 403 as const,
@@ -82,7 +85,7 @@ async function verifyAdmin(request: NextRequest) {
   };
 }
 
-// Lấy danh sách tài khoản nhân viên
+// GET: Danh sách tài khoản Admin và Recruiter.
 export async function GET(request: NextRequest) {
   try {
     const auth = await verifyAdmin(request);
@@ -101,10 +104,7 @@ export async function GET(request: NextRequest) {
       .order("full_name", { ascending: true });
 
     if (error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 500 }
-      );
+      throw new Error(error.message);
     }
 
     return NextResponse.json({
@@ -114,6 +114,8 @@ export async function GET(request: NextRequest) {
     const message =
       error instanceof Error ? error.message : "Lỗi máy chủ.";
 
+    console.error("Admin users GET error:", error);
+
     return NextResponse.json(
       { error: message },
       { status: 500 }
@@ -121,7 +123,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-// Tạo tài khoản nhân viên mới
+// POST: Admin tạo tài khoản Admin, Recruiter hoặc Candidate.
 export async function POST(request: NextRequest) {
   try {
     const auth = await verifyAdmin(request);
@@ -138,13 +140,20 @@ export async function POST(request: NextRequest) {
     const fullName = String(body.full_name || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
-    const role = body.role === "admin" ? "admin" : "recruiter";
+    const role = String(body.role || "recruiter").toLowerCase();
 
     if (!fullName || !email || !password) {
       return NextResponse.json(
         {
           error: "Vui lòng nhập đầy đủ họ tên, email và mật khẩu.",
         },
+        { status: 400 }
+      );
+    }
+
+    if (!["admin", "recruiter", "candidate"].includes(role)) {
+      return NextResponse.json(
+        { error: "Vai trò tài khoản không hợp lệ." },
         { status: 400 }
       );
     }
@@ -163,19 +172,30 @@ export async function POST(request: NextRequest) {
         email_confirm: true,
         user_metadata: {
           full_name: fullName,
+          role,
         },
       });
 
     if (createError || !created.user) {
+      const message = createError?.message || "Không tạo được tài khoản.";
+
+      if (
+        message.toLowerCase().includes("already") ||
+        message.toLowerCase().includes("registered")
+      ) {
+        return NextResponse.json(
+          { error: "Email này đã được đăng ký trong hệ thống." },
+          { status: 409 }
+        );
+      }
+
       return NextResponse.json(
-        {
-          error:
-            createError?.message || "Không tạo được tài khoản.",
-        },
+        { error: message },
         { status: 400 }
       );
     }
 
+    // Tạo hồ sơ với đúng vai trò đã chọn.
     const { error: profileError } = await auth.adminClient
       .from("profiles")
       .upsert(
@@ -190,23 +210,25 @@ export async function POST(request: NextRequest) {
       );
 
     if (profileError) {
-      await auth.adminClient.auth.admin.deleteUser(
-        created.user.id
-      );
+      // Xóa tài khoản Auth nếu tạo hồ sơ thất bại.
+      await auth.adminClient.auth.admin.deleteUser(created.user.id);
 
-      return NextResponse.json(
-        {
-          error:
-            "Tạo hồ sơ nhân viên thất bại: " +
-            profileError.message,
-        },
-        { status: 500 }
+      throw new Error(
+        "Tạo hồ sơ tài khoản thất bại: " + profileError.message
       );
     }
 
+    const roleName =
+      role === "candidate"
+        ? "khách hàng"
+        : role === "admin"
+          ? "Admin"
+          : "Recruiter";
+
     return NextResponse.json(
       {
-        message: "Tạo tài khoản nhân viên thành công.",
+        success: true,
+        message: `Tạo tài khoản ${roleName} thành công.`,
         user: {
           id: created.user.id,
           email,
@@ -220,6 +242,8 @@ export async function POST(request: NextRequest) {
     const message =
       error instanceof Error ? error.message : "Lỗi máy chủ.";
 
+    console.error("Admin users POST error:", error);
+
     return NextResponse.json(
       { error: message },
       { status: 500 }
@@ -227,7 +251,7 @@ export async function POST(request: NextRequest) {
   }
 }
 
-// Admin đổi mật khẩu tài khoản Recruiter
+// PATCH: Admin đổi mật khẩu tài khoản Recruiter.
 export async function PATCH(request: NextRequest) {
   try {
     const auth = await verifyAdmin(request);
@@ -271,7 +295,7 @@ export async function PATCH(request: NextRequest) {
 
     if (targetError || !targetUser) {
       return NextResponse.json(
-        { error: "Không tìm thấy tài khoản nhân viên." },
+        { error: "Không tìm thấy tài khoản." },
         { status: 404 }
       );
     }
@@ -298,11 +322,6 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    console.log(
-      "[D-CAREER] Admin changed recruiter password:",
-      userId
-    );
-
     return NextResponse.json({
       success: true,
       message: "Đổi mật khẩu nhân viên thành công.",
@@ -310,6 +329,8 @@ export async function PATCH(request: NextRequest) {
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Lỗi máy chủ.";
+
+    console.error("Admin users PATCH error:", error);
 
     return NextResponse.json(
       { error: message },
