@@ -41,7 +41,6 @@ const baseMenu: MenuItem[] = [
 
 const adminMenu: MenuItem[] = [
   { icon: "♙", name: "Quản lý nhân viên", href: "/admin/users" },
-  { icon: "♛", name: "Gói thành viên", href: "/admin/membership" },
   { icon: "⚙", name: "Cài đặt thương hiệu", href: "/admin/brand-settings" },
 ];
 
@@ -537,21 +536,6 @@ export default function Dashboard() {
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
                   Tạo tài khoản và phân quyền thành viên nội bộ.
-                </p>
-              </Link>
-
-              <Link
-                href="/admin/membership"
-                className="rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md"
-              >
-                <p className="text-sm font-semibold text-emerald-700">
-                  MEMBERSHIP MANAGEMENT
-                </p>
-                <h2 className="mt-2 text-lg font-black text-slate-900">
-                  Quản lý gói thành viên →
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  Quản lý các gói FREE, STUDENT và PRO.
                 </p>
               </Link>
             </section>
