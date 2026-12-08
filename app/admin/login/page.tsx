@@ -14,6 +14,7 @@ export default function LoginPage() {
   const [forgotMode, setForgotMode] = useState(false);
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
+  // Tải logo thương hiệu từ Supabase và nhận cập nhật khi logo thay đổi.
   useEffect(() => {
     let active = true;
 
@@ -81,10 +82,7 @@ export default function LoginPage() {
         }, 15000);
       });
 
-      const { error } = await Promise.race([
-        loginPromise,
-        timeoutPromise,
-      ]);
+      const { error } = await Promise.race([loginPromise, timeoutPromise]);
 
       if (error) {
         alert("Đăng nhập thất bại: " + error.message);
@@ -120,19 +118,14 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      const redirectUrl =
-        `${window.location.origin}/admin/reset-password`;
+      const redirectUrl = `${window.location.origin}/admin/reset-password`;
 
       const { error } = await supabase.auth.resetPasswordForEmail(
         email.trim(),
-        {
-          redirectTo: redirectUrl,
-        }
+        { redirectTo: redirectUrl }
       );
 
-      if (error) {
-        throw new Error(error.message);
-      }
+      if (error) throw new Error(error.message);
 
       alert(
         "Nếu email đã đăng ký, hệ thống sẽ gửi hướng dẫn khôi phục mật khẩu. Vui lòng kiểm tra hộp thư đến và thư rác."
@@ -151,44 +144,57 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-sky-50 via-white to-blue-100 p-5">
-      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-sky-200/50 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 -right-20 h-[500px] w-[500px] rounded-full bg-blue-200/50 blur-3xl" />
-      <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:25px_25px]" />
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07172f] p-4 sm:p-6">
+      {/* Nền trang có chiều sâu, giữ ảnh nền thương hiệu */}
+      <div className="absolute inset-0 bg-[linear-gradient(115deg,rgba(3,15,34,0.92),rgba(5,35,76,0.72),rgba(5,20,45,0.84))]" />
+      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-sky-400/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 -right-20 h-[500px] w-[500px] rounded-full bg-blue-500/25 blur-3xl" />
+      <div className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(#7dd3fc_1px,transparent_1px)] [background-size:25px_25px]" />
 
-      <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-[32px] border border-white/80 bg-white/80 shadow-2xl shadow-sky-200/60 backdrop-blur-xl md:grid-cols-2">
-        <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-sky-500 via-blue-600 to-blue-800 p-10 text-white md:flex">
+      <div className="relative z-10 grid w-full max-w-5xl overflow-hidden rounded-[28px] border border-white/25 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.38)] md:grid-cols-[1fr_1.04fr]">
+        {/* Cột thương hiệu */}
+        <section className="relative hidden min-h-[590px] flex-col justify-between overflow-hidden bg-gradient-to-br from-[#079de8] via-[#1260e9] to-[#173fbd] p-10 text-white md:flex lg:p-12">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full border-[35px] border-white/10" />
           <div className="pointer-events-none absolute -bottom-28 -left-20 h-80 w-80 rounded-full border-[45px] border-white/10" />
           <div className="pointer-events-none absolute inset-0 opacity-15 [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:22px_22px]" />
 
           <div className="relative">
-            <div className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl border border-white/30 bg-white/15 shadow-lg backdrop-blur">
+            {/* Ô nền trắng riêng giúp logo nổi bật và sạch trên nền xanh */}
+            <div className="flex h-[76px] w-[76px] items-center justify-center rounded-[22px] border border-white/80 bg-white p-2.5 shadow-[0_12px_30px_rgba(4,22,75,0.22)] ring-4 ring-white/10">
               {logoUrl ? (
-                <Image
-                  src={logoUrl}
-                  alt="Logo D-CAREER"
-                  fill
-                  unoptimized
-                  sizes="56px"
-                  className="object-contain p-1"
-                />
+                <div className="relative h-full w-full">
+                  <Image
+                    src={logoUrl}
+                    alt="Logo D-CAREER"
+                    fill
+                    unoptimized
+                    sizes="76px"
+                    className="object-contain"
+                  />
+                </div>
               ) : (
-                <span className="text-3xl font-black">D</span>
+                <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-3xl font-black text-white">
+                  D
+                </span>
               )}
             </div>
+
             <h1 className="mt-6 text-4xl font-black tracking-tight">
               D-CAREER
             </h1>
-            <p className="mt-2 text-sm font-semibold tracking-[0.25em] text-sky-100">
+            <p className="mt-2 text-xs font-bold tracking-[0.32em] text-sky-100">
               CAREER CONNECTION
             </p>
           </div>
 
-          <div className="relative my-12">
-            <h2 className="text-3xl font-extrabold leading-tight">
+          <div className="relative my-12 max-w-md">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-sky-50">
+              <span className="h-1.5 w-1.5 rounded-full bg-cyan-200" />
+              Admin workspace
+            </span>
+            <h2 className="text-3xl font-extrabold leading-tight lg:text-[34px]">
               Quản trị thông minh.
-              <span className="block text-sky-200">
+              <span className="mt-1 block text-cyan-200">
                 Kết nối nhân tài.
               </span>
             </h2>
@@ -199,41 +205,56 @@ export default function LoginPage() {
           </div>
 
           <div className="relative flex items-center gap-3 border-t border-white/20 pt-6 text-xs text-blue-100">
-            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/20 bg-white/10 text-base">
               ✦
             </span>
-            D-CAREER © 2026 – Kết nối nhân tài và doanh nghiệp.
+            <span>D-CAREER © 2026 – Kết nối nhân tài và doanh nghiệp.</span>
           </div>
-        </div>
+        </section>
 
-        <div className="flex items-center justify-center p-7 sm:p-10 md:p-12">
+        {/* Cột biểu mẫu */}
+        <section className="flex min-h-[590px] items-center justify-center bg-white px-6 py-10 sm:px-10 md:px-12 lg:px-14">
           <form
             onSubmit={forgotMode ? handleForgotPassword : handleLogin}
             className="w-full max-w-md"
           >
-            <div className="mb-8 text-center md:text-left">
-              <div className="relative mx-auto mb-5 flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg shadow-sky-200 md:hidden">
-                {logoUrl ? (
-                  <Image
-                    src={logoUrl}
-                    alt="Logo D-CAREER"
-                    fill
-                    unoptimized
-                    sizes="56px"
-                    className="object-contain p-1"
-                  />
-                ) : (
-                  <span className="flex h-full w-full items-center justify-center bg-gradient-to-br from-sky-400 to-blue-600 text-2xl font-black text-white">
-                    D
-                  </span>
-                )}
+            <div className="mb-8">
+              {/* Logo trên màn hình nhỏ cũng có nền trắng và viền nhẹ */}
+              <div className="mb-6 flex items-center gap-3 md:hidden">
+                <div className="flex h-[58px] w-[58px] items-center justify-center rounded-2xl border border-slate-100 bg-white p-2 shadow-md shadow-slate-200/70">
+                  {logoUrl ? (
+                    <div className="relative h-full w-full">
+                      <Image
+                        src={logoUrl}
+                        alt="Logo D-CAREER"
+                        fill
+                        unoptimized
+                        sizes="58px"
+                        className="object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <span className="flex h-full w-full items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-700 text-2xl font-black text-white">
+                      D
+                    </span>
+                  )}
+                </div>
+                <div>
+                  <p className="text-xl font-black tracking-tight text-slate-900">
+                    D-CAREER
+                  </p>
+                  <p className="text-[9px] font-bold tracking-[0.22em] text-blue-600">
+                    CAREER CONNECTION
+                  </p>
+                </div>
               </div>
 
-              <span className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
+              <span className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.22em] text-sky-600">
+                <span className="h-1.5 w-1.5 rounded-full bg-sky-500" />
                 Admin Portal
               </span>
 
-              <h2 className="mt-3 text-3xl font-black text-slate-800">
+              <h2 className="mt-3 text-3xl font-black tracking-tight text-slate-900 sm:text-[34px]">
                 {forgotMode ? "Khôi phục mật khẩu" : "Chào mừng trở lại!"}
               </h2>
 
@@ -256,7 +277,7 @@ export default function LoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Nhập email quản trị"
                   autoComplete="username"
-                  className="w-full rounded-xl border border-sky-100 bg-sky-50/50 px-4 py-3.5 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
                 />
               </div>
 
@@ -272,13 +293,13 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Nhập mật khẩu"
                     autoComplete="current-password"
-                    className="w-full rounded-xl border border-sky-100 bg-sky-50/50 px-4 py-3.5 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
                   />
                   <div className="mt-3 text-right">
                     <button
                       type="button"
                       onClick={() => setForgotMode(true)}
-                      className="text-sm font-semibold text-sky-600 hover:text-blue-700 hover:underline"
+                      className="text-sm font-bold text-sky-600 transition hover:text-blue-700 hover:underline"
                     >
                       Quên mật khẩu?
                     </button>
@@ -290,7 +311,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-7 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-4 font-extrabold text-white shadow-lg shadow-sky-200 transition hover:-translate-y-0.5 hover:from-sky-600 hover:to-blue-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-5 py-4 font-extrabold text-white shadow-lg shadow-blue-200/70 transition hover:-translate-y-0.5 hover:from-sky-600 hover:to-blue-700 hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading
                 ? "Đang xử lý..."
@@ -303,17 +324,17 @@ export default function LoginPage() {
               <button
                 type="button"
                 onClick={() => setForgotMode(false)}
-                className="mt-4 w-full text-sm font-semibold text-slate-500 hover:text-sky-600"
+                className="mt-4 w-full text-sm font-semibold text-slate-500 transition hover:text-sky-600"
               >
                 ← Quay lại đăng nhập
               </button>
             )}
 
-            <p className="mt-7 text-center text-xs leading-5 text-slate-400">
+            <p className="mt-8 text-center text-xs leading-5 text-slate-400">
               © 2026 D-CAREER. Hệ thống quản trị nội bộ.
             </p>
           </form>
-        </div>
+        </section>
       </div>
     </main>
   );
