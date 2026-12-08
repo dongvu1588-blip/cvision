@@ -1,0 +1,440 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+
+type Candidate = {
+  full_name?: string | null;
+  birth_year?: number | string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  province?: string | null;
+  education?: string | null;
+  languages?: string[] | string | null;
+  skills?: string[] | string | null;
+  experience?: string | null;
+  latest_position?: string | null;
+  latest_company?: string | null;
+  [key: string]: unknown;
+};
+
+type CareerReport = {
+  profile_summary: string;
+  career_readiness_score: number;
+  strengths: string[];
+  improvement_areas: string[];
+  suggested_roles: { title: string; reason: string }[];
+  job_matches: {
+    job_id: string;
+    title: string;
+    company: string;
+    location: string;
+    salary: string;
+    match_score: number;
+    reason: string;
+    missing_skills: string[];
+  }[];
+  roadmap: { period: string; goals: string[] }[];
+  interview_tips: string[];
+  next_steps: string[];
+};
+
+type ChatMessage = { role: "user" | "assistant"; content: string };
+
+const emptyReport: CareerReport = {
+  profile_summary: "",
+  career_readiness_score: 0,
+  strengths: [],
+  improvement_areas: [],
+  suggested_roles: [],
+  job_matches: [],
+  roadmap: [],
+  interview_tips: [],
+  next_steps: [],
+};
+
+const inputClass =
+  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
+
+export default function CareerMentorPage() {
+  const [file, setFile] = useState<File | null>(null);
+  const [form, setForm] = useState({
+    education: "",
+    experience: "",
+    skills: "",
+    targetRole: "",
+    location: "",
+    careerGoal: "",
+  });
+  const [candidate, setCandidate] = useState<Candidate | null>(null);
+  const [report, setReport] = useState<CareerReport | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [chatInput, setChatInput] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
+    {
+      role: "assistant",
+      content:
+        "Xin chào! Mình là CVISION Career Mentor. Bạn có thể hỏi mình về định hướng nghề nghiệp, kỹ năng cần bổ sung, vị trí phù hợp hoặc cách chuẩn bị phỏng vấn.",
+    },
+  ]);
+
+  function updateForm(key: keyof typeof form, value: string) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  async function analyzeCareer() {
+    if (!file && !form.education.trim() && !form.experience.trim() && !form.skills.trim()) {
+      setError("Vui lòng tải CV lên hoặc nhập ít nhất học vấn, kinh nghiệm hay kỹ năng.");
+      return;
+    }
+    if (file && !consent) {
+      setError("Vui lòng xác nhận đồng ý cho AI xử lý nội dung CV trước khi tải lên.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setReport(null);
+    setCandidate(null);
+
+    try {
+      let extracted: Candidate = {};
+      if (file) {
+        const formData = new FormData();
+        formData.append("file", file);
+        const readResponse = await fetch("/api/ai/read-cv", {
+          method: "POST",
+          body: formData,
+        });
+        const readData = await readResponse.json();
+        if (!readResponse.ok || !readData.candidate) {
+          throw new Error(readData.error || "Không đọc được CV. Vui lòng thử file khác hoặc nhập thông tin thủ công.");
+        }
+        extracted = readData.candidate as Candidate;
+      }
+
+      const mergedCandidate: Candidate = {
+        ...extracted,
+        education: form.education || extracted.education || "",
+        experience: form.experience || extracted.experience || "",
+        skills: form.skills || extracted.skills || "",
+        target_role: form.targetRole,
+        preferred_location: form.location,
+        career_goal: form.careerGoal,
+      };
+      setCandidate(mergedCandidate);
+
+      const response = await fetch("/api/ai/career-mentor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "analyze", candidate: mergedCandidate }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.report) {
+        throw new Error(data.error || "Career Mentor chưa tạo được báo cáo.");
+      }
+      setReport(data.report as CareerReport);
+      setChatMessages([
+        {
+          role: "assistant",
+          content:
+            "Mình đã có báo cáo định hướng của bạn. Hãy hỏi thêm bất kỳ điều gì về các vị trí được gợi ý, kỹ năng cần học hoặc cách chuẩn bị phỏng vấn nhé.",
+        },
+      ]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Đã xảy ra lỗi khi phân tích.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function sendChat() {
+    const message = chatInput.trim();
+    if (!message || chatLoading || !candidate || !report) return;
+
+    const nextMessages: ChatMessage[] = [
+      ...chatMessages,
+      { role: "user", content: message },
+    ];
+    setChatMessages(nextMessages);
+    setChatInput("");
+    setChatLoading(true);
+
+    try {
+      const response = await fetch("/api/ai/career-mentor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "chat",
+          candidate,
+          report,
+          message,
+          history: chatMessages.slice(-8),
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok || typeof data.reply !== "string") {
+        throw new Error(data.error || "Chưa thể kết nối Career Mentor.");
+      }
+      setChatMessages((current) => [
+        ...current,
+        { role: "assistant", content: data.reply },
+      ]);
+    } catch (err) {
+      setChatMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          content: err instanceof Error ? err.message : "Đã xảy ra lỗi. Vui lòng thử lại.",
+        },
+      ]);
+    } finally {
+      setChatLoading(false);
+    }
+  }
+
+  const score = Math.max(0, Math.min(100, Number(report?.career_readiness_score) || 0));
+
+  return (
+    <main className="min-h-screen bg-slate-50 text-slate-800">
+      <header className="border-b border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4">
+          <Link href="/" className="text-xl font-black tracking-tight text-blue-950">
+            D-CAREER
+          </Link>
+          <Link href="/" className="text-sm font-semibold text-blue-700 hover:text-blue-900">
+            ← Về trang chủ
+          </Link>
+        </div>
+      </header>
+
+      <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-blue-700 px-5 py-16 text-white md:py-20">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-cyan-400/20 blur-3xl" />
+        <div className="relative mx-auto max-w-5xl text-center">
+          <span className="inline-flex rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-bold tracking-[0.2em] text-cyan-100">
+            AI CAREER MENTOR
+          </span>
+          <h1 className="mt-5 text-3xl font-black leading-tight md:text-5xl">
+            Hiểu năng lực. Chọn đúng hướng. <span className="text-cyan-300">Phát triển sự nghiệp.</span>
+          </h1>
+          <p className="mx-auto mt-5 max-w-3xl text-sm leading-7 text-blue-100 md:text-base">
+            Cố vấn nghề nghiệp AI giúp bạn phân tích hồ sơ, khám phá điểm mạnh,
+            tìm vị trí phù hợp và chuẩn bị tốt hơn cho hành trình ứng tuyển.
+          </p>
+        </div>
+      </section>
+
+      <div className="mx-auto grid max-w-7xl gap-8 px-5 py-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(340px,.9fr)]">
+        <section className="space-y-6">
+          <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+            <div>
+              <p className="text-xs font-bold tracking-widest text-blue-600">BƯỚC 1 · HỒ SƠ CỦA BẠN</p>
+              <h2 className="mt-2 text-2xl font-extrabold text-slate-900">Cho AI hiểu về bạn</h2>
+              <p className="mt-2 text-sm leading-6 text-slate-500">
+                Tải CV hoặc nhập thông tin thủ công. Bạn có thể kết hợp cả hai để kết quả đầy đủ hơn.
+              </p>
+            </div>
+
+            <div className="mt-6 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/60 p-5">
+              <div className="text-center">
+                <div className="text-3xl">📄</div>
+                <h3 className="mt-2 font-bold text-slate-800">Tải CV để phân tích tự động</h3>
+                <p className="mt-1 text-xs text-slate-500">Hỗ trợ các định dạng mà công cụ đọc CV hiện tại của D-CAREER chấp nhận · Tối đa 20 MB</p>
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.xlsx,.xls,.pptx,.jpg,.jpeg,.png,.webp,.txt,.csv,.rtf"
+                  className="mt-4 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-700 file:px-4 file:py-2 file:font-bold file:text-white hover:file:bg-blue-800"
+                  onChange={(event) => setFile(event.target.files?.[0] || null)}
+                />
+                {file && <p className="mt-2 break-all text-xs font-semibold text-blue-700">{file.name}</p>}
+              </div>
+              <label className="mt-4 flex items-start gap-3 text-xs leading-5 text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(event) => setConsent(event.target.checked)}
+                  className="mt-1 h-4 w-4 accent-blue-700"
+                />
+                <span>
+                  Tôi đồng ý cho D-CAREER gửi nội dung CV tới dịch vụ AI để phân tích và tạo tư vấn nghề nghiệp.
+                  CV không được tự động lưu vào hồ sơ tuyển dụng trong chức năng này.
+                  Xem <Link href="/privacy-policy" className="font-semibold text-blue-700 underline">Chính sách bảo mật</Link>.
+                </span>
+              </label>
+            </div>
+
+            <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <span className="h-px flex-1 bg-slate-200" /> Hoặc / bổ sung thông tin <span className="h-px flex-1 bg-slate-200" />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm font-semibold text-slate-700">
+                Học vấn / chuyên ngành
+                <input className={`${inputClass} mt-2`} value={form.education} onChange={(e) => updateForm("education", e.target.value)} placeholder="VD: Quản trị kinh doanh số" />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                Kinh nghiệm làm việc
+                <textarea className={`${inputClass} mt-2 min-h-24`} value={form.experience} onChange={(e) => updateForm("experience", e.target.value)} placeholder="Mô tả kinh nghiệm, thực tập, dự án..." />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                Kỹ năng
+                <textarea className={`${inputClass} mt-2 min-h-24`} value={form.skills} onChange={(e) => updateForm("skills", e.target.value)} placeholder="VD: Excel, giao tiếp, phân tích dữ liệu..." />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                Vị trí mong muốn
+                <input className={`${inputClass} mt-2`} value={form.targetRole} onChange={(e) => updateForm("targetRole", e.target.value)} placeholder="VD: Project Coordinator, Recruiter..." />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                Địa điểm mong muốn
+                <input className={`${inputClass} mt-2`} value={form.location} onChange={(e) => updateForm("location", e.target.value)} placeholder="VD: Bắc Ninh, Hà Nội..." />
+              </label>
+              <label className="text-sm font-semibold text-slate-700">
+                Mục tiêu nghề nghiệp
+                <textarea className={`${inputClass} mt-2 min-h-24`} value={form.careerGoal} onChange={(e) => updateForm("careerGoal", e.target.value)} placeholder="Bạn muốn đạt được điều gì trong 1–3 năm tới?" />
+              </label>
+            </div>
+
+            {error && <p className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+            <button
+              type="button"
+              onClick={analyzeCareer}
+              disabled={loading}
+              className="mt-6 w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-700 px-6 py-4 font-bold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {loading ? "AI đang phân tích hồ sơ..." : "✨ Phân tích năng lực & định hướng nghề nghiệp"}
+            </button>
+            <p className="mt-3 text-center text-xs text-slate-400">
+              Kết quả chỉ mang tính tham khảo, không phải cam kết tuyển dụng hay đánh giá tâm lý/chuyên môn được chứng nhận.
+            </p>
+          </div>
+
+          {report && (
+            <div className="space-y-5">
+              <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm md:p-7">
+                <p className="text-xs font-bold tracking-widest text-blue-600">BƯỚC 2 · BÁO CÁO CÁ NHÂN</p>
+                <h2 className="mt-2 text-2xl font-extrabold text-slate-900">Bản đồ năng lực nghề nghiệp</h2>
+                <p className="mt-4 leading-7 text-slate-600">{report.profile_summary}</p>
+                <div className="mt-6 rounded-2xl bg-blue-50 p-5">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="font-bold text-blue-950">Mức độ sẵn sàng nghề nghiệp</span>
+                    <span className="text-2xl font-black text-blue-700">{score}/100</span>
+                  </div>
+                  <div className="mt-3 h-3 overflow-hidden rounded-full bg-blue-100">
+                    <div className="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-700" style={{ width: `${score}%` }} />
+                  </div>
+                  <p className="mt-2 text-xs text-slate-500">Điểm tham khảo do AI ước lượng từ thông tin bạn cung cấp, không phải bài kiểm tra chuẩn hóa.</p>
+                </div>
+                <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <h3 className="font-bold text-emerald-700">Điểm mạnh</h3>
+                    <ul className="mt-3 space-y-2 text-sm text-slate-600">{report.strengths?.map((item, i) => <li key={i}>✓ {item}</li>)}</ul>
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-amber-700">Cần cải thiện</h3>
+                    <ul className="mt-3 space-y-2 text-sm text-slate-600">{report.improvement_areas?.map((item, i) => <li key={i}>• {item}</li>)}</ul>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                <h3 className="text-xl font-extrabold text-slate-900">Vị trí nghề nghiệp gợi ý</h3>
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  {report.suggested_roles?.map((role, i) => (
+                    <div key={i} className="rounded-2xl border border-slate-200 p-4">
+                      <p className="font-bold text-blue-900">{role.title}</p>
+                      <p className="mt-2 text-sm leading-6 text-slate-600">{role.reason}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                <h3 className="text-xl font-extrabold text-slate-900">Việc làm phù hợp tại D-CAREER</h3>
+                <p className="mt-1 text-sm text-slate-500">Chỉ hiển thị vị trí lấy từ dữ liệu tuyển dụng công khai của hệ thống.</p>
+                <div className="mt-4 space-y-3">
+                  {report.job_matches?.length ? report.job_matches.map((job, i) => (
+                    <div key={`${job.job_id}-${i}`} className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <p className="font-bold text-blue-950">{job.title}</p>
+                          <p className="mt-1 text-sm text-slate-600">{job.company} · {job.location}</p>
+                          <p className="mt-1 text-sm text-slate-600">Mức lương: {job.salary}</p>
+                        </div>
+                        <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-blue-700">{job.match_score}% phù hợp</span>
+                      </div>
+                      <p className="mt-3 text-sm leading-6 text-slate-600">{job.reason}</p>
+                      {!!job.missing_skills?.length && <p className="mt-2 text-xs text-amber-700">Nên bổ sung: {job.missing_skills.join(", ")}</p>}
+                    </div>
+                  )) : <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Hiện chưa có vị trí phù hợp trong danh sách công việc được cung cấp.</p>}
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm md:p-7">
+                <h3 className="text-xl font-extrabold text-slate-900">Lộ trình phát triển đề xuất</h3>
+                <div className="mt-4 space-y-4">
+                  {report.roadmap?.map((item, i) => (
+                    <div key={i} className="border-l-2 border-blue-300 pl-4">
+                      <p className="font-bold text-blue-800">{item.period}</p>
+                      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{item.goals?.map((goal, j) => <li key={j}>{goal}</li>)}</ul>
+                    </div>
+                  ))}
+                </div>
+                <div className="mt-6 grid gap-5 sm:grid-cols-2">
+                  <div>
+                    <h4 className="font-bold text-slate-900">Chuẩn bị phỏng vấn</h4>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{report.interview_tips?.map((tip, i) => <li key={i}>{tip}</li>)}</ul>
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-slate-900">Việc nên làm tiếp theo</h4>
+                    <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">{report.next_steps?.map((step, i) => <li key={i}>{step}</li>)}</ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
+        <aside className="h-fit overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm lg:sticky lg:top-6">
+          <div className="bg-gradient-to-r from-blue-700 to-indigo-700 p-5 text-white">
+            <p className="text-xs font-bold tracking-widest text-blue-100">CVISION CAREER MENTOR</p>
+            <h2 className="mt-1 text-xl font-extrabold">Cố vấn nghề nghiệp AI</h2>
+            <p className="mt-1 text-sm text-blue-100">Trò chuyện dựa trên hồ sơ và báo cáo phân tích của bạn.</p>
+          </div>
+          <div className="flex min-h-[360px] flex-col gap-3 bg-slate-50 p-4">
+            {chatMessages.map((item, index) => (
+              <div key={index} className={`max-w-[92%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-6 ${item.role === "user" ? "ml-auto bg-blue-700 text-white" : "border border-slate-200 bg-white text-slate-700"}`}>
+                {item.content}
+              </div>
+            ))}
+            {!report && (
+              <div className="m-auto max-w-xs text-center text-sm leading-6 text-slate-400">
+                Sau khi hoàn tất phân tích hồ sơ, bạn có thể trò chuyện với AI về kết quả và định hướng nghề nghiệp.
+              </div>
+            )}
+            {chatLoading && <p className="text-xs text-slate-400">Career Mentor đang suy nghĩ...</p>}
+          </div>
+          <form
+            className="flex gap-2 border-t border-slate-200 p-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void sendChat();
+            }}
+          >
+            <input
+              value={chatInput}
+              onChange={(event) => setChatInput(event.target.value)}
+              disabled={!report || chatLoading}
+              placeholder={report ? "Hỏi cố vấn nghề nghiệp..." : "Phân tích hồ sơ để mở cuộc trò chuyện"}
+              className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100"
+            />
+            <button type="submit" disabled={!report || !chatInput.trim() || chatLoading} className="rounded-xl bg-blue-700 px-4 font-bold text-white disabled:opacity-40">➤</button>
+          </form>
+        </aside>
+      </div>
+    </main>
+  );
+}
