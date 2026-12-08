@@ -71,10 +71,9 @@ const revenueTypeLabel = (type: string) => {
 
 const expenseCategories = [
   "Marketing",
-  "Lương & nhân sự",
-  "Công cụ & phần mềm",
-  "Vận hành & văn phòng",
-  "Chi phí tuyển dụng",
+  "Vận hành",
+  "Công cụ",
+  "Thưởng nhân viên",
   "Khác",
 ];
 
@@ -232,6 +231,7 @@ export default function FinancePage() {
       type: "Thu" as const,
       category: revenueTypeLabel(item.revenue_type),
       description: item.description,
+      party: item.customer_name || "—",
       amount: Number(item.amount || 0),
     }));
     const cost = monthExpenses.map((item) => ({
@@ -240,6 +240,7 @@ export default function FinancePage() {
       type: "Chi" as const,
       category: item.category,
       description: item.description,
+      party: item.paid_to || "—",
       amount: Number(item.amount || 0),
     }));
     return [...income, ...cost].sort((a, b) => b.date.localeCompare(a.date));
@@ -529,11 +530,11 @@ export default function FinancePage() {
                     <SectionTitle title="Giao dịch thu – chi gần đây" subtitle={selectedMonthLabel} />
                     <button onClick={() => setTab("transactions")} className="text-sm font-bold text-blue-600 hover:text-blue-800">Xem tất cả →</button>
                   </div>
-                  <TransactionTable rows={recentTransactions.slice(0, 6)} isAdmin={isAdmin} onEditRevenue={openEditRevenue} onEditExpense={openEditExpense} onDelete={deleteTransaction} revenues={revenues} expenses={expenses} />
+                  <TransactionTable rows={recentTransactions} isAdmin={isAdmin} onEditRevenue={openEditRevenue} onEditExpense={openEditExpense} onDelete={deleteTransaction} revenues={revenues} expenses={expenses} />
                 </div>
                 <div className="overflow-hidden rounded-3xl border border-blue-100 bg-white shadow-sm">
                   <div className="p-5"><SectionTitle title="Báo cáo tài chính theo tháng" subtitle="Tổng hợp doanh thu, chi phí và lợi nhuận" /></div>
-                  <MonthlyTable rows={monthlySummary.slice(0, 5)} />
+                  <MonthlyTable rows={monthlySummary} />
                 </div>
               </section>
             </>
@@ -728,7 +729,15 @@ function ExpenseTable({ items, isAdmin, onEdit, onDelete }: { items: Expense[]; 
   );
 }
 
-type TransactionRow = { id: string; date: string; type: "Thu" | "Chi"; category: string; description: string; amount: number };
+type TransactionRow = {
+  id: string;
+  date: string;
+  type: "Thu" | "Chi";
+  category: string;
+  description: string;
+  party: string;
+  amount: number;
+};
 
 function TransactionTable({ rows, isAdmin, onEditRevenue, onEditExpense, onDelete, revenues, expenses }: {
   rows: TransactionRow[];
@@ -740,15 +749,79 @@ function TransactionTable({ rows, isAdmin, onEditRevenue, onEditExpense, onDelet
   expenses: Expense[];
 }) {
   if (!rows.length) return <EmptyState text="Chưa có giao dịch trong tháng này." />;
+
+  const totalIncome = rows.filter((row) => row.type === "Thu").reduce((sum, row) => sum + row.amount, 0);
+  const totalExpense = rows.filter((row) => row.type === "Chi").reduce((sum, row) => sum + row.amount, 0);
+
   return (
-    <div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm">
-      <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-4 py-3">Ngày</th><th className="px-4 py-3">Loại</th><th className="px-4 py-3">Nội dung</th><th className="px-4 py-3 text-right">Số tiền</th>{isAdmin && <th className="px-4 py-3 text-center">Thao tác</th>}</tr></thead>
-      <tbody>{rows.map((row) => {
-        const revenue = row.type === "Thu" ? revenues.find((item) => item.id === row.id) : undefined;
-        const expense = row.type === "Chi" ? expenses.find((item) => item.id === row.id) : undefined;
-        return <tr key={`${row.type}-${row.id}`} className="border-t border-slate-100"><td className="px-4 py-3 text-slate-500">{dateText(row.date)}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${row.type === "Thu" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>{row.type}</span></td><td className="px-4 py-3"><p className="font-semibold">{row.description}</p><p className="text-[11px] text-slate-400">{row.category}</p></td><td className={`px-4 py-3 text-right font-black ${row.type === "Thu" ? "text-emerald-700" : "text-rose-600"}`}>{row.type === "Thu" ? "+" : "−"} {money(row.amount)}</td>{isAdmin && <td className="px-4 py-3"><div className="flex justify-center gap-2">{revenue && <button onClick={() => onEditRevenue(revenue)} className="text-xs font-bold text-blue-600">Sửa</button>}{expense && <button onClick={() => onEditExpense(expense)} className="text-xs font-bold text-blue-600">Sửa</button>}<button onClick={() => void onDelete(row.type === "Thu" ? "revenue" : "expense", row.id, row.description)} className="text-xs font-bold text-rose-600">Xóa</button></div></td>}</tr>;
-      })}</tbody>
-    </table></div>
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[900px] text-left text-sm">
+        <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            <th className="px-4 py-3">STT</th>
+            <th className="px-4 py-3">Ngày giao dịch</th>
+            <th className="px-4 py-3">Loại</th>
+            <th className="px-4 py-3">Danh mục / nguồn</th>
+            <th className="px-4 py-3">Nội dung chi tiết</th>
+            <th className="px-4 py-3">Khách hàng / đơn vị nhận</th>
+            <th className="px-4 py-3 text-right">Số tiền</th>
+            {isAdmin && <th className="px-4 py-3 text-center">Thao tác</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => {
+            const revenue = row.type === "Thu" ? revenues.find((item) => item.id === row.id) : undefined;
+            const expense = row.type === "Chi" ? expenses.find((item) => item.id === row.id) : undefined;
+            return (
+              <tr key={`${row.type}-${row.id}`} className="border-t border-slate-100 hover:bg-slate-50">
+                <td className="px-4 py-3 text-slate-400">{index + 1}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-slate-600">{dateText(row.date)}</td>
+                <td className="px-4 py-3">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${row.type === "Thu" ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>
+                    {row.type}
+                  </span>
+                </td>
+                <td className="px-4 py-3 font-semibold text-slate-700">{row.category}</td>
+                <td className="max-w-xs px-4 py-3 font-semibold text-slate-800">{row.description}</td>
+                <td className="px-4 py-3 text-slate-500">{row.party}</td>
+                <td className={`whitespace-nowrap px-4 py-3 text-right font-black ${row.type === "Thu" ? "text-emerald-700" : "text-rose-600"}`}>
+                  {row.type === "Thu" ? "+" : "−"} {money(row.amount)}
+                </td>
+                {isAdmin && (
+                  <td className="px-4 py-3">
+                    <div className="flex justify-center gap-2">
+                      {revenue && <button onClick={() => onEditRevenue(revenue)} className="text-xs font-bold text-blue-600">Sửa</button>}
+                      {expense && <button onClick={() => onEditExpense(expense)} className="text-xs font-bold text-blue-600">Sửa</button>}
+                      <button onClick={() => void onDelete(row.type === "Thu" ? "revenue" : "expense", row.id, row.description)} className="text-xs font-bold text-rose-600">Xóa</button>
+                    </div>
+                  </td>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+        <tfoot className="border-t-2 border-slate-200 bg-slate-50">
+          <tr>
+            <td colSpan={6} className="px-4 py-3 text-right text-xs font-bold uppercase text-slate-600">Tổng thu / Tổng chi</td>
+            <td className="px-4 py-3 text-right text-xs font-black">
+              <span className="block text-emerald-700">+ {money(totalIncome)}</span>
+              <span className="mt-1 block text-rose-600">− {money(totalExpense)}</span>
+            </td>
+            {isAdmin && <td />}
+          </tr>
+          <tr>
+            <td colSpan={6} className="px-4 pb-4 text-right text-xs font-bold uppercase text-slate-600">Chênh lệch thu – chi</td>
+            <td className={`px-4 pb-4 text-right text-sm font-black ${totalIncome - totalExpense >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
+              {money(totalIncome - totalExpense)}
+            </td>
+            {isAdmin && <td />}
+          </tr>
+        </tfoot>
+      </table>
+      <div className="border-t border-slate-100 bg-white px-4 py-3 text-xs text-slate-500">
+        Tổng cộng {rows.length} giao dịch trong tháng đang chọn · Dữ liệu lấy trực tiếp từ Supabase.
+      </div>
+    </div>
   );
 }
 
