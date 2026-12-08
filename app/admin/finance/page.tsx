@@ -43,6 +43,7 @@ export default function FinancePage() {
   const router = useRouter();
   const [userId, setUserId] = useState("");
   const [userName, setUserName] = useState("");
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -81,14 +82,9 @@ export default function FinancePage() {
       return;
     }
 
-    setUserName(profile.full_name || user.email || "Quản trị viên");
-
-    if (profile.role !== "admin") {
-      setError("Bạn không có quyền truy cập trang quản lý tài chính.");
-      setRevenues([]);
-      setLoading(false);
-      return;
-    }
+    setUserName(profile.full_name || user.email || "Thành viên D-CAREER");
+    const adminAccess = profile.role === "admin";
+    setIsAdmin(adminAccess);
 
     const { data, error: revenueError } = await supabase
       .from("finance_revenues")
@@ -173,6 +169,10 @@ export default function FinancePage() {
 
   async function saveRevenue(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!isAdmin) {
+      alert("Bạn không có quyền thêm hoặc chỉnh sửa giao dịch.");
+      return;
+    }
     if (!userId || Number(amount) <= 0) return;
 
     setSaving(true);
@@ -210,6 +210,10 @@ export default function FinancePage() {
   }
 
   async function deleteRevenue(item: Revenue) {
+    if (!isAdmin) {
+      alert("Bạn không có quyền xóa giao dịch.");
+      return;
+    }
     if (!window.confirm(`Bạn có chắc muốn xóa khoản thu "${item.description}" (${money(Number(item.amount))})?`)) return;
 
     const { error: deleteError } = await supabase
@@ -290,7 +294,7 @@ export default function FinancePage() {
 
         <div className="mt-4 rounded-2xl border border-slate-100 p-3">
           <p className="truncate text-sm font-bold">{userName || "Đang tải tài khoản..."}</p>
-          <p className="text-xs text-slate-500">Quản trị viên</p>
+          <p className="text-xs text-slate-500">{isAdmin ? "Quản trị viên" : "Nhân viên – Chỉ xem"}</p>
           <button
             onClick={logout}
             className="mt-3 text-xs font-semibold text-slate-500 hover:text-blue-700"
@@ -306,7 +310,7 @@ export default function FinancePage() {
             <div>
               <p className="text-xs font-semibold text-slate-400">Workspace / Quản lý tài chính</p>
               <h1 className="mt-1 text-2xl font-extrabold tracking-tight">Quản lý tài chính</h1>
-              <p className="mt-1 text-sm text-slate-500">Ghi nhận và theo dõi tổng thu nhập mỗi tháng.</p>
+              <p className="mt-1 text-sm text-slate-500">Không gian tài chính chung của D-CAREER. Nhân viên được xem; Admin quản lý giao dịch.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -327,6 +331,12 @@ export default function FinancePage() {
         </header>
 
         <div className="space-y-6 p-4 md:p-8">
+          {!isAdmin && !loading && (
+            <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-800">
+              Bạn đang xem dữ liệu tài chính chung của D-CAREER ở chế độ chỉ xem. Quyền thêm, chỉnh sửa và xóa giao dịch thuộc Admin.
+            </div>
+          )}
+
           {error && (
             <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
               {error}
@@ -344,12 +354,12 @@ export default function FinancePage() {
                   {monthlyRevenues.length} khoản thu được ghi nhận trong tháng
                 </p>
               </div>
-              <button
+              {isAdmin && <button
                 onClick={openAddForm}
                 className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700"
               >
                 ＋ Thêm khoản thu
-              </button>
+              </button>}
             </div>
           </section>
 
@@ -357,7 +367,7 @@ export default function FinancePage() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-5">
               <div>
                 <h2 className="font-extrabold text-slate-900">Lịch sử thu nhập</h2>
-                <p className="mt-1 text-xs text-slate-500">Các khoản thu đã xác nhận trong tháng đang chọn.</p>
+                <p className="mt-1 text-xs text-slate-500">Dữ liệu dùng chung. Nhân viên có thể xem; Admin được thêm, sửa và xóa.</p>
               </div>
               <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
                 {month || "Chưa chọn tháng"}
@@ -380,7 +390,7 @@ export default function FinancePage() {
                       <th className="px-5 py-4 font-bold">Nội dung</th>
                       <th className="px-5 py-4 font-bold">Khách hàng</th>
                       <th className="px-5 py-4 text-right font-bold">Số tiền</th>
-                      <th className="px-5 py-4 text-center font-bold">Thao tác</th>
+                      {isAdmin && <th className="px-5 py-4 text-center font-bold">Thao tác</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -392,30 +402,32 @@ export default function FinancePage() {
                         <td className="px-5 py-4 text-right font-bold tabular-nums text-blue-700">
                           {money(Number(item.amount))}
                         </td>
-                        <td className="px-5 py-4">
-                          <div className="flex justify-center gap-2">
-                            <button
-                              onClick={() => openEditForm(item)}
-                              className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50"
-                            >
-                              Sửa
-                            </button>
-                            <button
-                              onClick={() => deleteRevenue(item)}
-                              className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50"
-                            >
-                              Xóa
-                            </button>
-                          </div>
-                        </td>
+                        {isAdmin && (
+                          <td className="px-5 py-4">
+                            <div className="flex justify-center gap-2">
+                              <button
+                                onClick={() => openEditForm(item)}
+                                className="rounded-lg border border-blue-200 px-3 py-2 text-xs font-bold text-blue-700 hover:bg-blue-50"
+                              >
+                                Sửa
+                              </button>
+                              <button
+                                onClick={() => deleteRevenue(item)}
+                                className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50"
+                              >
+                                Xóa
+                              </button>
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
                   <tfoot className="border-t-2 border-slate-200 bg-slate-50">
                     <tr>
-                      <td colSpan={3} className="px-5 py-4 font-extrabold text-slate-700">Tổng thu nhập tháng</td>
+                      <td colSpan={isAdmin ? 3 : 2} className="px-5 py-4 font-extrabold text-slate-700">Tổng thu nhập tháng</td>
                       <td className="px-5 py-4 text-right font-black text-blue-700">{money(monthlyTotal)}</td>
-                      <td />
+                      {isAdmin && <td />}
                     </tr>
                   </tfoot>
                 </table>
@@ -485,7 +497,7 @@ export default function FinancePage() {
         </div>
       </main>
 
-      {showForm && (
+      {isAdmin && showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
           <form onSubmit={saveRevenue} className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
