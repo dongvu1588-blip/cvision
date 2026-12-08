@@ -110,11 +110,9 @@ export default function AdminUsersPage() {
       if (!response.ok) throw new Error(result.error || "Không tải được danh sách khách hàng.");
       const loaded: Customer[] = result.customers || [];
       setCustomers(loaded);
-      setSelectedCustomerId((current) => {
-        // Nếu chỉ có một khách hàng thì tự chọn để Admin không phải bấm thêm.
-        if (current && loaded.some((customer) => customer.id === current)) return current;
-        return loaded.length === 1 ? loaded[0].id : "";
-      });
+      setSelectedCustomerId((current) =>
+        current && loaded.some((customer) => customer.id === current) ? current : ""
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Không tải được danh sách khách hàng.");
       setCustomers([]);
@@ -345,9 +343,6 @@ export default function AdminUsersPage() {
                     <span className="text-sm font-bold text-slate-800">{customer.full_name || "Chưa cập nhật họ tên"} {isSelected ? "✓ Đã chọn" : ""}</span>
                     <span className="text-xs text-slate-500">{customer.email}</span>
                     <span className="text-xs text-slate-400">{customer.membership ? `Gói gần nhất: ${customer.membership.plan.toUpperCase()}` : "Chưa có gói thành viên"}</span>
-                    <span className={`mt-1 text-xs font-bold ${isSelected ? "text-emerald-700" : "text-blue-600"}`}>
-                      {isSelected ? "✓ Đang được chọn" : "Bấm vào đây để chọn khách hàng"}
-                    </span>
                   </button>;
                 })}
             </div>
