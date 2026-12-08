@@ -225,7 +225,7 @@ export default function Home() {
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-public-navigation"
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/40 bg-black/20 text-xl font-bold text-white backdrop-blur-md lg:hidden"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-xl font-bold text-sky-600 shadow-sm transition hover:bg-sky-50 lg:hidden"
             >
               {mobileMenuOpen ? "×" : "☰"}
             </button>
@@ -233,7 +233,10 @@ export default function Home() {
         </div>
 
         {mobileMenuOpen && (
-          <nav id="mobile-public-navigation" className="mx-4 rounded-2xl border border-white/15 bg-slate-950/90 p-3 text-white shadow-2xl backdrop-blur-xl lg:hidden">
+          <nav
+            id="mobile-public-navigation"
+            className="mx-4 rounded-2xl border border-slate-200 bg-white p-3 text-slate-900 shadow-xl lg:hidden"
+          >
             <div className="flex flex-col gap-1">
               {[
                 ["Trang chủ", "/"],
@@ -253,7 +256,7 @@ export default function Home() {
                   } else {
                     setMobileMenuOpen(false);
                   }
-                }} className="rounded-xl px-4 py-3 text-sm font-semibold transition hover:bg-white/10">
+                }} className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 transition hover:bg-sky-50 hover:text-sky-600">
                   {label}
                 </Link>
               ))}
