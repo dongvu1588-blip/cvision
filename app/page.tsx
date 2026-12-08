@@ -297,8 +297,11 @@ export default function Home() {
               <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-hero__primary inline-flex items-center gap-3 rounded-md px-8 py-4 text-base font-extrabold text-slate-950 transition hover:-translate-y-1">
                 Tìm việc làm <span aria-hidden="true">↗</span>
               </Link>
-              <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="inline-flex items-center gap-3 rounded-md border border-white/75 bg-white/5 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-slate-950">
-                Tuyển dụng nhân tài
+              <Link
+                href="/ai-career"
+                className="inline-flex items-center gap-3 rounded-md border border-white/75 bg-white/5 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-slate-950"
+              >
+                CV AI & Việc làm
               </Link>
             </div>
           </div>
