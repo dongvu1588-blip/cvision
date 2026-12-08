@@ -1,12 +1,6 @@
-
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
-
-import {
-  consumeAiQuota,
-  attachVisitorCookie,
-} from "@/lib/membership-quota";
 
 const CONTACT_PHONE = "0865023960";
 const CONTACT_ZALO = "https://zalo.me/0865023960";
@@ -57,42 +51,28 @@ type PublicJob = {
   created_at: string | null;
 };
 
-function errorResponse(
-  message: string,
-  status: number,
-  visitorCookie?: string
-) {
-  const response = NextResponse.json(
+function errorResponse(message: string, status: number) {
+  return NextResponse.json(
     {
       success: false,
       error: message,
     },
     { status }
   );
-
-  return attachVisitorCookie(response, visitorCookie);
 }
 
 export async function POST(request: NextRequest) {
-  let visitorCookie: string | undefined;
-
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (!apiKey) {
-      return errorResponse(
-        "Chưa cấu hình GEMINI_API_KEY.",
-        500
-      );
+      return errorResponse("Chưa cấu hình GEMINI_API_KEY.", 500);
     }
 
     if (!supabaseUrl || !serviceRoleKey) {
-      return errorResponse(
-        "Máy chủ chưa cấu hình Supabase.",
-        500
-      );
+      return errorResponse("Máy chủ chưa cấu hình Supabase.", 500);
     }
 
     let body: { message?: unknown };
@@ -100,10 +80,7 @@ export async function POST(request: NextRequest) {
     try {
       body = await request.json();
     } catch {
-      return errorResponse(
-        "Dữ liệu gửi lên không hợp lệ.",
-        400
-      );
+      return errorResponse("Dữ liệu gửi lên không hợp lệ.", 400);
     }
 
     const message = body.message;
@@ -113,25 +90,17 @@ export async function POST(request: NextRequest) {
       !message.trim() ||
       message.length > 4000
     ) {
-      return errorResponse(
-        "Tin nhắn không hợp lệ hoặc quá dài.",
-        400
-      );
+      return errorResponse("Tin nhắn không hợp lệ hoặc quá dài.", 400);
     }
 
-    // Kết nối Supabase phía máy chủ.
-    const supabase = createClient(
-      supabaseUrl,
-      serviceRoleKey,
-      {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-        },
-      }
-    );
+    // Kết nối Supabase phía máy chủ để lấy dữ liệu việc làm công khai.
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    });
 
-    // Lấy danh sách công việc công khai từ Supabase.
     const { data: jobs, error: jobsError } = await supabase
       .from("public_active_jobs")
       .select(
@@ -173,37 +142,7 @@ export async function POST(request: NextRequest) {
       ngay_dang: job.created_at || "Chưa cập nhật",
     }));
 
-    // Kiểm tra và trừ một lượt chatbot.
-    const quotaAccess = await consumeAiQuota(
-      request,
-      "chat_message"
-    );
-
-    if (!quotaAccess.success) {
-      return errorResponse(
-        quotaAccess.error || "Không thể kiểm tra hạn mức AI.",
-        quotaAccess.status,
-        quotaAccess.visitorCookie
-      );
-    }
-
-    visitorCookie = quotaAccess.visitorCookie;
-
-    // Hết lượt sử dụng.
-    if (!quotaAccess.quota?.allowed) {
-      const response = NextResponse.json(
-        {
-          success: false,
-          error:
-            "Bạn đã sử dụng hết lượt nhắn tin AI trong tháng. Vui lòng nâng cấp gói thành viên để tiếp tục sử dụng.",
-          quota: quotaAccess.quota,
-        },
-        { status: 429 }
-      );
-
-      return attachVisitorCookie(response, visitorCookie);
-    }
-
+    // Chatbot CSKH công khai: không xác thực đăng nhập, không tiêu hao quota.
     const ai = new GoogleGenAI({ apiKey });
 
     const systemPrompt = `
@@ -258,33 +197,24 @@ TIN NHẮN CỦA KHÁCH HÀNG:
 ${message.trim()}`,
     });
 
-    // Lấy câu trả lời từ Gemini.
     let reply =
       response.text?.trim() ||
       "Xin lỗi, mình chưa thể tạo câu trả lời. Bạn vui lòng thử lại nhé.";
 
-    // Đồng bộ số điện thoại cũ sang số mới.
     reply = reply
       .replaceAll("0399854187", CONTACT_PHONE)
-      .replaceAll(
-        "https://zalo.me/0399854187",
-        CONTACT_ZALO
-      );
+      .replaceAll("https://zalo.me/0399854187", CONTACT_ZALO);
 
-    const result = NextResponse.json({
+    return NextResponse.json({
       success: true,
       reply,
-      quota: quotaAccess.quota,
     });
-
-    return attachVisitorCookie(result, visitorCookie);
   } catch (error) {
     console.error("D-CAREER chatbot error:", error);
 
     return errorResponse(
       "Không thể kết nối trợ lý D-CAREER. Vui lòng thử lại sau.",
-      500,
-      visitorCookie
+      500
     );
   }
 }
