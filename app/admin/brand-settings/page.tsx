@@ -174,7 +174,7 @@ export default function BrandSettingsPage() {
       if (updateError) throw updateError;
 
       setPreviewUrl(freshUrl);
-      setMessage("Đã cập nhật logo website thành công.");
+      setMessage("Đã cập nhật logo D-CAREER thành công.");
 
       if (input) input.value = "";
     } catch (error) {
@@ -197,7 +197,7 @@ export default function BrandSettingsPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-50 p-4 text-slate-800 sm:p-8">
+    <main className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-50 p-4 text-slate-800">
       <div className="mx-auto max-w-3xl">
         <Link
           href="/admin/dashboard"
@@ -208,7 +208,7 @@ export default function BrandSettingsPage() {
 
         <section className="mt-5 rounded-3xl border border-sky-100 bg-white p-6 shadow-sm sm:p-8">
           <p className="text-xs font-extrabold uppercase tracking-widest text-sky-500">
-            CVISION ADMIN
+            D-CAREER ADMIN
           </p>
 
           <h1 className="mt-2 text-2xl font-black text-slate-800">
@@ -229,17 +229,17 @@ export default function BrandSettingsPage() {
                 {previewUrl ? (
                   <img
                     src={previewUrl}
-                    alt="Logo CVISION"
+                    alt="Logo D-CAREER"
                     className="max-h-36 max-w-full object-contain"
                   />
                 ) : (
                   <div className="flex items-center gap-3">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-300 to-blue-700 text-2xl font-black text-white">
-                      C
+                      D
                     </div>
 
                     <span className="text-2xl font-black text-blue-700">
-                      CVISION
+                      D-CAREER
                     </span>
                   </div>
                 )}

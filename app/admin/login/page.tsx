@@ -120,10 +120,10 @@ export default function LoginPage() {
 
           <div className="relative">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/30 bg-white/15 text-3xl font-black shadow-lg backdrop-blur">
-              C
+              D
             </div>
             <h1 className="mt-6 text-4xl font-black tracking-tight">
-              CVISION
+              D-CAREER
             </h1>
             <p className="mt-2 text-sm font-semibold tracking-[0.25em] text-sky-100">
               CAREER CONNECTION
@@ -147,7 +147,7 @@ export default function LoginPage() {
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/15">
               ✦
             </span>
-            CVISION © 2026 – Kết nối nhân tài và doanh nghiệp.
+            D-CAREER © 2026 – Kết nối nhân tài và doanh nghiệp.
           </div>
         </div>
 
@@ -158,7 +158,7 @@ export default function LoginPage() {
           >
             <div className="mb-8 text-center md:text-left">
               <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-2xl font-black text-white shadow-lg shadow-sky-200 md:hidden">
-                C
+                D
               </div>
 
               <span className="text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
@@ -171,8 +171,8 @@ export default function LoginPage() {
 
               <p className="mt-2 text-sm leading-6 text-slate-500">
                 {forgotMode
-                  ? "Nhập email đăng nhập. CVISION sẽ gửi liên kết để bạn đặt lại mật khẩu."
-                  : "Đăng nhập để truy cập hệ thống quản trị CVISION."}
+                  ? "Nhập email đăng nhập. D-CAREER sẽ gửi liên kết để bạn đặt lại mật khẩu."
+                  : "Đăng nhập để truy cập hệ thống quản trị D-CAREER."}
               </p>
             </div>
 
@@ -242,7 +242,7 @@ export default function LoginPage() {
             )}
 
             <p className="mt-7 text-center text-xs leading-5 text-slate-400">
-              © 2026 CVISION. Hệ thống quản trị nội bộ.
+              © 2026 D-CAREER. Hệ thống quản trị nội bộ.
             </p>
           </form>
         </div>

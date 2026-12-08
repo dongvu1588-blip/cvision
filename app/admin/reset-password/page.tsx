@@ -92,11 +92,11 @@ export default function ResetPasswordPage() {
       <div className="w-full max-w-md rounded-3xl border border-white bg-white p-7 shadow-2xl shadow-sky-200/60 sm:p-10">
         <div className="mb-7 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-2xl font-black text-white shadow-lg">
-            C
+            D
           </div>
 
           <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
-            CVISION Admin Portal
+            D-CAREER Admin Portal
           </p>
 
           <h1 className="mt-3 text-3xl font-black text-slate-800">
@@ -104,7 +104,7 @@ export default function ResetPasswordPage() {
           </h1>
 
           <p className="mt-2 text-sm leading-6 text-slate-500">
-            Tạo mật khẩu mới để tiếp tục sử dụng hệ thống CVISION.
+            Tạo mật khẩu mới để tiếp tục sử dụng hệ thống D-CAREER.
           </p>
         </div>
 

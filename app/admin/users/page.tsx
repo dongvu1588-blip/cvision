@@ -244,7 +244,7 @@ export default function AdminUsersPage() {
             </h1>
 
             <p className="mt-1 text-sm text-slate-500">
-              Tạo tài khoản đăng nhập và phân quyền cho nhân viên CVISION.
+              Tạo tài khoản đăng nhập và phân quyền cho nhân viên D-CAREER.
             </p>
           </div>
 

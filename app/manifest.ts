@@ -4,10 +4,10 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "CVISION - Smart Recruitment Platform",
-    short_name: "CVISION",
+    name: "D-CAREER - Career Development Platform",
+    short_name: "D-CAREER",
     description:
-      "Nền tảng tuyển dụng thông minh ứng dụng trí tuệ nhân tạo AI.",
+      "D-CAREER - Nền tảng kết nối ứng viên và doanh nghiệp, ứng dụng trí tuệ nhân tạo AI trong tuyển dụng và phát triển sự nghiệp.",
     start_url: "/",
     scope: "/",
     display: "standalone",

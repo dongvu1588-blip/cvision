@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -14,14 +15,14 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "CVISION | Nền tảng tuyển dụng thông minh",
-    template: "%s | CVISION",
+    default: "D-CAREER | Nền tảng phát triển sự nghiệp",
+    template: "%s | D-CAREER",
   },
   description:
-    "CVISION - Nền tảng kết nối ứng viên và doanh nghiệp, ứng dụng trí tuệ nhân tạo AI trong tuyển dụng và phân tích hồ sơ.",
-  applicationName: "CVISION",
+    "D-CAREER - Nền tảng kết nối ứng viên và doanh nghiệp, ứng dụng trí tuệ nhân tạo AI trong tuyển dụng và phân tích hồ sơ.",
+  applicationName: "D-CAREER",
   keywords: [
-    "CVISION",
+    "D-CAREER",
     "tuyển dụng",
     "việc làm",
     "AI tuyển dụng",
@@ -29,7 +30,7 @@ export const metadata: Metadata = {
     "ứng viên",
     "doanh nghiệp",
   ],
-  authors: [{ name: "CVISION" }],
+  authors: [{ name: "D-CAREER" }],
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

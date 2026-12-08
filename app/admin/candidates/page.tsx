@@ -884,7 +884,7 @@ export default function CandidatesPage() {
     <div className="min-h-screen bg-[#f7f9fc] text-slate-800">
       {/* Sidebar desktop: cố định độc lập với vùng nội dung */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden h-screen w-64 flex-col overflow-y-auto border-r border-slate-200 bg-white p-5 md:flex">
-        <a href="/" className="mb-10 flex flex-col items-start gap-2" aria-label="CVISION - Trang chủ">
+        <a href="/" className="mb-10 flex flex-col items-start gap-2" aria-label="D-CAREER - Trang chủ">
           <SiteLogo size="large" />
           <p className="pl-1 text-[9px] font-bold tracking-[0.2em] text-sky-500">
             ADMIN WORKSPACE
@@ -941,7 +941,7 @@ export default function CandidatesPage() {
         </nav>
 
         <div className="mt-auto rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 to-blue-100 p-4">
-          <p className="font-extrabold text-sky-800">CVISION Workspace</p>
+          <p className="font-extrabold text-sky-800">D-CAREER Workspace</p>
           <p className="mt-2 text-xs leading-5 text-sky-700">
             Nền tảng quản lý ứng viên và kết nối doanh nghiệp.
           </p>

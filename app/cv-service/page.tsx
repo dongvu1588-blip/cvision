@@ -223,7 +223,7 @@ export default function CVServicePage() {
       if (filesToRemove.length) {
         await supabase.storage.from("candidate-cvs").remove(filesToRemove);
       }
-      console.error("CVISION CV request error:", error);
+      console.error("D-CAREER CV request error:", error);
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -241,10 +241,10 @@ export default function CVServicePage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Link href="/" className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-xl font-black text-white shadow-lg shadow-sky-200">
-              C
+              D
             </div>
             <div>
-              <span className="text-2xl font-black tracking-tight text-sky-700">CVISION</span>
+              <span className="text-2xl font-black tracking-tight text-sky-700">D-CAREER</span>
               <p className="text-[10px] font-semibold tracking-[0.2em] text-sky-500">CAREER SERVICES</p>
             </div>
           </Link>
@@ -266,14 +266,14 @@ export default function CVServicePage() {
 
         <div className="relative mx-auto max-w-3xl">
           <span className="inline-flex rounded-full border border-white/30 bg-white/15 px-5 py-2 text-xs font-bold uppercase tracking-[0.2em] text-sky-50 backdrop-blur">
-            CVISION Career Services
+            D-CAREER Career Services
           </span>
           <h1 className="mt-6 text-3xl font-black leading-tight md:text-5xl">
             Xây dựng CV chuyên nghiệp
             <span className="mt-2 block text-sky-100">Mở rộng cơ hội nghề nghiệp</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-blue-50 md:text-base">
-            Cung cấp thông tin để CVISION hỗ trợ xây dựng hồ sơ chuyên nghiệp và phù hợp với mục tiêu nghề nghiệp của bạn.
+            Cung cấp thông tin để D-CAREER hỗ trợ xây dựng hồ sơ chuyên nghiệp và phù hợp với mục tiêu nghề nghiệp của bạn.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm font-semibold">
             <span className="rounded-full border border-white/25 bg-white/15 px-4 py-2">✦ Thiết kế chuyên nghiệp</span>
@@ -336,10 +336,10 @@ export default function CVServicePage() {
       <section className="mx-auto max-w-5xl px-5 pb-16">
         <div className="overflow-hidden rounded-[28px] border border-sky-100 bg-white shadow-xl shadow-sky-100/70">
           <div className="bg-gradient-to-r from-sky-500 to-blue-600 px-6 py-7 text-white md:px-9">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-100">CVISION Application</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-sky-100">D-CAREER Application</p>
             <h2 className="mt-2 text-2xl font-black md:text-3xl">Phiếu thông tin hồ sơ CV</h2>
             <p className="mt-2 text-sm leading-6 text-blue-50">
-              Vui lòng điền đầy đủ thông tin để CVISION hỗ trợ bạn xây dựng hồ sơ chuyên nghiệp.
+              Vui lòng điền đầy đủ thông tin để D-CAREER hỗ trợ bạn xây dựng hồ sơ chuyên nghiệp.
             </p>
           </div>
 
@@ -353,7 +353,7 @@ export default function CVServicePage() {
 
             {success && (
               <div className="mb-6 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm leading-6 text-sky-800">
-                ✓ Đăng ký thành công! CVISION đã nhận được thông tin và ảnh của bạn. Chúng tôi sẽ liên hệ theo số điện thoại bạn cung cấp.
+                ✓ Đăng ký thành công! D-CAREER đã nhận được thông tin và ảnh của bạn. Chúng tôi sẽ liên hệ theo số điện thoại bạn cung cấp.
               </div>
             )}
 
@@ -370,7 +370,7 @@ export default function CVServicePage() {
                   01. CV hiện tại <span className="text-sm font-normal text-slate-500">(Không bắt buộc)</span>
                 </h3>
                 <p className="text-sm leading-6 text-slate-500">
-                  Nếu đã có CV, bạn có thể tải lên để CVISION tham khảo và hỗ trợ chỉnh sửa, tối ưu nội dung. Nếu chưa có, bạn vẫn có thể tiếp tục đăng ký bình thường.
+                  Nếu đã có CV, bạn có thể tải lên để D-CAREER tham khảo và hỗ trợ chỉnh sửa, tối ưu nội dung. Nếu chưa có, bạn vẫn có thể tiếp tục đăng ký bình thường.
                 </p>
                 <input
                   id="cv-request-existing"
@@ -545,7 +545,7 @@ export default function CVServicePage() {
                     className="mt-1 h-4 w-4 shrink-0 accent-sky-600"
                   />
                   <span>
-                    Tôi xác nhận thông tin cung cấp là chính xác và đồng ý để CVISION lưu trữ, xử lý, sử dụng và chia sẻ hồ sơ CV của tôi với doanh nghiệp/nhà tuyển dụng nhằm mục đích tư vấn và kết nối việc làm.
+                    Tôi xác nhận thông tin cung cấp là chính xác và đồng ý để D-CAREER lưu trữ, xử lý, sử dụng và chia sẻ hồ sơ CV của tôi với doanh nghiệp/nhà tuyển dụng nhằm mục đích tư vấn và kết nối việc làm.
                   </span>
                 </label>
               </section>
@@ -563,7 +563,7 @@ export default function CVServicePage() {
                 </div>
                 <div>
                   <label className={labelClass}>Yêu cầu bổ sung (không bắt buộc)</label>
-                  <textarea rows={3} value={extraRequest} onChange={(e) => setExtraRequest(e.target.value)} placeholder="Bạn muốn CVISION hỗ trợ thêm điều gì?" className={inputClass} />
+                  <textarea rows={3} value={extraRequest} onChange={(e) => setExtraRequest(e.target.value)} placeholder="Bạn muốn D-CAREER hỗ trợ thêm điều gì?" className={inputClass} />
                 </div>
               </section>
 
@@ -576,7 +576,7 @@ export default function CVServicePage() {
               </button>
 
               <p className="text-center text-xs leading-5 text-slate-400">
-                Các thông tin có dấu * là bắt buộc. Thông tin được gửi đến hệ thống tiếp nhận của CVISION.
+                Các thông tin có dấu * là bắt buộc. Thông tin được gửi đến hệ thống tiếp nhận của D-CAREER.
               </p>
             </form>
           </div>
@@ -585,7 +585,7 @@ export default function CVServicePage() {
 
       {/* FOOTER */}
       <footer className="border-t border-sky-100 bg-white px-5 py-7 text-center">
-        <p className="font-extrabold tracking-wide text-sky-700">CVISION</p>
+        <p className="font-extrabold tracking-wide text-sky-700">D-CAREER</p>
         <p className="mt-2 text-sm text-slate-400">© 2026 – Kết nối nhân tài và doanh nghiệp.</p>
       </footer>
     </main>

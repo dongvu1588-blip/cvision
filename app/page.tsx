@@ -26,9 +26,9 @@ type PublicJob = {
 const CONTACT_PHONE = "0399854187";
 const CONTACT_EMAIL = "thanhdongvu1588@gmail.com";
 
-const GMAIL_SUBJECT = encodeURIComponent("Ứng tuyển việc làm - CVISION");
+const GMAIL_SUBJECT = encodeURIComponent("Ứng tuyển việc làm - D-CAREER");
 const GMAIL_BODY = encodeURIComponent(
-  "Xin chào CVISION,\n\nTôi gửi CV để ứng tuyển và mong được hỗ trợ tư vấn cơ hội việc làm.\n\nThông tin ứng viên:\n- Họ và tên:\n- Số điện thoại:\n- Vị trí quan tâm:\n\nTôi sẽ đính kèm CV định dạng PDF trong email này.\n\nTrân trọng."
+  "Xin chào D-CAREER,\n\nTôi gửi CV để ứng tuyển và mong được hỗ trợ tư vấn cơ hội việc làm.\n\nThông tin ứng viên:\n- Họ và tên:\n- Số điện thoại:\n- Vị trí quan tâm:\n\nTôi sẽ đính kèm CV định dạng PDF trong email này.\n\nTrân trọng."
 );
 
 const GMAIL_LINK = `https://mail.google.com/mail/?view=cm&fs=1&to=${CONTACT_EMAIL}&su=${GMAIL_SUBJECT}&body=${GMAIL_BODY}`;
@@ -90,7 +90,7 @@ export default function Home() {
     {
       role: "assistant",
       content:
-        "Xin chào! Mình là trợ lý AI của CVISION. Bạn cần hỗ trợ tìm việc, tư vấn CV hay tìm hiểu dịch vụ của chúng mình?",
+        "Xin chào! Mình là trợ lý AI của D-CAREER. Bạn cần hỗ trợ tìm việc, tư vấn CV hay tìm hiểu dịch vụ của chúng mình?",
     },
   ]);
 
@@ -203,7 +203,7 @@ export default function Home() {
       {/* HEADER — transparent overlay */}
       <header className="cvision-header fixed inset-x-0 top-0 z-50">
         <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-5 py-5 sm:px-8 lg:px-12">
-          <Link href="/" aria-label="CVISION - Trang chủ" onClick={() => setMobileMenuOpen(false)} className="shrink-0">
+          <Link href="/" aria-label="D-CAREER - Trang chủ" onClick={() => setMobileMenuOpen(false)} className="shrink-0">
             <SiteLogo size="large" />
           </Link>
 
@@ -212,7 +212,7 @@ export default function Home() {
             <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-nav-link">Việc làm</Link>
             <Link href="/ai-career" className="cvision-nav-link">CV AI & Việc làm</Link>
             <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="cvision-nav-link">Doanh nghiệp</Link>
-            <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-nav-link">Về CVISION</Link>
+            <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-nav-link">Về D-CAREER</Link>
           </nav>
 
           <div className="flex shrink-0 items-center gap-3">
@@ -240,7 +240,7 @@ export default function Home() {
                 ["Việc làm", "#jobs"],
                 ["CV AI & Việc làm", "/ai-career"],
                 ["Doanh nghiệp", "#contact"],
-                ["Về CVISION", "#about"],
+                ["Về D-CAREER", "#about"],
                 ["Đăng nhập", "/admin/login"],
               ].map(([label, href]) => (
                 <Link key={label} href={href} onClick={(event) => {
@@ -262,7 +262,7 @@ export default function Home() {
         )}
       </header>
 
-      {/* CINEMATIC CVISION HERO */}
+      {/* CINEMATIC D-CAREER HERO */}
       <section className="cvision-hero relative isolate flex min-h-[760px] items-center overflow-hidden">
         <div className="cvision-hero__image" aria-hidden="true" />
         <div className="cvision-hero__shade" aria-hidden="true" />
@@ -277,7 +277,7 @@ export default function Home() {
             </div>
 
             <h1 className="cvision-hero__title text-6xl font-black uppercase leading-[.9] tracking-[-.065em] sm:text-7xl md:text-8xl xl:text-[8.5rem]">
-              <span className="block italic">CVISION<span className="text-cyan-300">.</span></span>
+              <span className="block italic">D-CAREER<span className="text-cyan-300">.</span></span>
               <span className="cvision-hero__title-accent mt-3 block text-4xl italic leading-[1.05] sm:text-5xl md:text-6xl xl:text-[5.2rem]">
                 KẾT NỐI NHÂN TÀI.
               </span>
@@ -310,7 +310,7 @@ export default function Home() {
             <Link href="/" onClick={(event) => { event.preventDefault(); scrollToSection(); }} className="cvision-hero__step cvision-hero__step-active"><span>01</span><span>Trang chủ</span></Link>
             <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-hero__step"><span>02</span><span>Việc làm</span></Link>
             <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="cvision-hero__step"><span>03</span><span>Doanh nghiệp</span></Link>
-            <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-hero__step hidden sm:flex"><span>04</span><span>Về CVISION</span></Link>
+            <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-hero__step hidden sm:flex"><span>04</span><span>Về D-CAREER</span></Link>
           </div>
           <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="hidden flex-col items-center gap-2 text-xs font-semibold uppercase tracking-widest text-white sm:flex">
             <span>Scroll to explore</span>
@@ -327,7 +327,7 @@ export default function Home() {
             Việc làm đang tuyển dụng
           </h2>
           <p className="mt-3 text-slate-500">
-            Các vị trí đang được CVISION cập nhật trực tiếp từ hệ thống tuyển dụng.
+            Các vị trí đang được D-CAREER cập nhật trực tiếp từ hệ thống tuyển dụng.
           </p>
         </div>
 
@@ -380,7 +380,7 @@ export default function Home() {
             </h3>
             <p className="mt-2 text-sm text-slate-500">
               {jobs.length === 0
-                ? "CVISION sẽ cập nhật cơ hội mới tại đây khi Admin đăng tin tuyển dụng."
+                ? "D-CAREER sẽ cập nhật cơ hội mới tại đây khi Admin đăng tin tuyển dụng."
                 : "Bạn hãy thử thay đổi từ khóa hoặc địa điểm tìm kiếm."}
             </p>
           </div>
@@ -419,8 +419,8 @@ export default function Home() {
                 </button>
                 <a
                   href={createGmailComposeLink(
-                    `Ứng tuyển ${job.title} - CVISION`,
-                    `Xin chào CVISION,\n\nTôi quan tâm đến vị trí ${job.title}${job.company_name ? ` tại ${job.company_name}` : ""}.\n\nHọ và tên:\nSố điện thoại:\n\nTôi sẽ đính kèm CV trong email này.\n\nTrân trọng.`
+                    `Ứng tuyển ${job.title} - D-CAREER`,
+                    `Xin chào D-CAREER,\n\nTôi quan tâm đến vị trí ${job.title}${job.company_name ? ` tại ${job.company_name}` : ""}.\n\nHọ và tên:\nSố điện thoại:\n\nTôi sẽ đính kèm CV trong email này.\n\nTrân trọng.`
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -502,8 +502,8 @@ export default function Home() {
 
               <a
                 href={createGmailComposeLink(
-                  `Ứng tuyển ${selectedJob.title} - CVISION`,
-                  `Xin chào CVISION,\n\nTôi muốn ứng tuyển vị trí ${selectedJob.title}.\n\nHọ và tên:\nSố điện thoại:\n\nTôi sẽ đính kèm CV trong email này.\n\nTrân trọng.`
+                  `Ứng tuyển ${selectedJob.title} - D-CAREER`,
+                  `Xin chào D-CAREER,\n\nTôi muốn ứng tuyển vị trí ${selectedJob.title}.\n\nHọ và tên:\nSố điện thoại:\n\nTôi sẽ đính kèm CV trong email này.\n\nTrân trọng.`
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -528,7 +528,7 @@ export default function Home() {
               Một CV chuyên nghiệp – Thêm cơ hội nghề nghiệp
             </h2>
             <p className="mt-5 leading-8 text-slate-600">
-              CVISION hỗ trợ xây dựng, chỉnh sửa, dịch thuật và chuẩn hóa
+              D-CAREER hỗ trợ xây dựng, chỉnh sửa, dịch thuật và chuẩn hóa
               hồ sơ xin việc theo định hướng nghề nghiệp của bạn.
             </p>
 
@@ -625,7 +625,7 @@ export default function Home() {
               </div>
 
               <div className="mt-7 rounded-xl bg-gradient-to-r from-sky-50 to-blue-100 p-4 text-center font-bold text-blue-600">
-                Build your career with CVISION
+                Build your career with D-CAREER
               </div>
             </div>
           </div>
@@ -636,12 +636,12 @@ export default function Home() {
       <section id="about" className="relative overflow-hidden px-6 py-20 text-center">
         <div className="pointer-events-none absolute left-1/2 top-0 h-64 w-64 -translate-x-1/2 rounded-full bg-sky-100/70 blur-3xl" />
         <div className="relative mx-auto max-w-7xl">
-          <p className="font-bold tracking-widest text-blue-500">ABOUT CVISION</p>
+          <p className="font-bold tracking-widest text-blue-500">ABOUT D-CAREER</p>
           <h2 className="mt-3 text-3xl font-extrabold text-blue-950">
             Kết nối ứng viên với đúng cơ hội
           </h2>
           <p className="mx-auto mt-5 max-w-2xl leading-8 text-slate-600">
-            CVISION là nền tảng kết nối ứng viên và doanh nghiệp tuyển dụng,
+            D-CAREER là nền tảng kết nối ứng viên và doanh nghiệp tuyển dụng,
             hỗ trợ tiếp nhận hồ sơ, giới thiệu ứng viên và đồng hành trong
             suốt quá trình tuyển dụng.
           </p>
@@ -655,13 +655,13 @@ export default function Home() {
 
         <div className="relative mx-auto max-w-5xl">
           <div className="text-center">
-            <p className="font-bold tracking-widest text-sky-100">CONTACT CVISION</p>
+            <p className="font-bold tracking-widest text-sky-100">CONTACT D-CAREER</p>
             <h2 className="mt-3 text-3xl font-extrabold md:text-4xl">
-              Bắt đầu hành trình cùng CVISION
+              Bắt đầu hành trình cùng D-CAREER
             </h2>
             <p className="mx-auto mt-4 max-w-2xl leading-7 text-blue-50">
               Bạn đang tìm kiếm cơ hội việc làm hoặc muốn gửi hồ sơ ứng tuyển?
-              Hãy liên hệ với CVISION qua điện thoại hoặc email.
+              Hãy liên hệ với D-CAREER qua điện thoại hoặc email.
             </p>
           </div>
 
@@ -732,7 +732,7 @@ export default function Home() {
 
       {/* FOOTER */}
       <footer className="bg-blue-950 px-6 py-8 text-center text-sm text-sky-100">
-        <p className="text-2xl font-extrabold text-white">CVISION</p>
+        <p className="text-2xl font-extrabold text-white">D-CAREER</p>
         <p className="mt-2">
           Recruitment Management & CV Service Platform
         </p>
@@ -746,22 +746,22 @@ export default function Home() {
             {CONTACT_EMAIL}
           </a>
         </p>
-        <p className="mt-4">© 2026 CVISION. All rights reserved.</p>
+        <p className="mt-4">© 2026 D-CAREER. All rights reserved.</p>
       </footer>
 
-      {/* FLOATING CVISION AI CHATBOT */}
+      {/* FLOATING D-CAREER AI CHATBOT */}
       <div className="fixed bottom-5 right-5 z-[100] flex flex-col items-end gap-3">
         {chatOpen && (
           <section
             className="flex h-[min(560px,calc(100vh-110px))] w-[min(380px,calc(100vw-32px))] flex-col overflow-hidden rounded-3xl border border-sky-100 bg-white shadow-2xl shadow-blue-950/20"
-            aria-label="Trò chuyện với CVISION AI"
+            aria-label="Trò chuyện với D-CAREER AI"
           >
             <div className="flex items-center gap-3 bg-gradient-to-r from-sky-500 to-blue-700 px-4 py-4 text-white">
               <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-xl text-blue-600">
                 ✦
               </div>
               <div className="min-w-0 flex-1">
-                <p className="font-extrabold">CVISION AI</p>
+                <p className="font-extrabold">D-CAREER AI</p>
                 <p className="text-xs text-blue-100">Trợ lý tuyển dụng trực tuyến</p>
               </div>
               <button
@@ -794,7 +794,7 @@ export default function Home() {
               {chatLoading && (
                 <div className="flex justify-start">
                   <div className="rounded-2xl rounded-bl-md border border-sky-100 bg-white px-4 py-3 text-sm text-slate-500 shadow-sm">
-                    CVISION AI đang trả lời...
+                    D-CAREER AI đang trả lời...
                   </div>
                 </div>
               )}
@@ -824,7 +824,7 @@ export default function Home() {
                 rows={1}
                 maxLength={4000}
                 placeholder="Nhập câu hỏi của bạn..."
-                aria-label="Tin nhắn gửi CVISION AI"
+                aria-label="Tin nhắn gửi D-CAREER AI"
                 className="max-h-28 min-h-11 flex-1 resize-y rounded-2xl bg-slate-100 px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:ring-2 focus:ring-sky-400"
               />
               <button
@@ -845,11 +845,11 @@ export default function Home() {
         <button
           type="button"
           onClick={() => setChatOpen((open) => !open)}
-          aria-label={chatOpen ? "Đóng trò chuyện" : "Mở trò chuyện với CVISION AI"}
+          aria-label={chatOpen ? "Đóng trò chuyện" : "Mở trò chuyện với D-CAREER AI"}
           className="flex h-14 items-center gap-2 rounded-full bg-gradient-to-r from-sky-500 to-blue-700 px-5 font-bold text-white shadow-xl shadow-blue-300/60 transition hover:-translate-y-1 hover:shadow-2xl"
         >
           <span className="text-xl">✦</span>
-          <span>{chatOpen ? "Đóng chat" : "Chat với CVISION"}</span>
+          <span>{chatOpen ? "Đóng chat" : "Chat với D-CAREER"}</span>
         </button>
       </div>
     </main>

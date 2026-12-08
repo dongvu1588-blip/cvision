@@ -401,7 +401,7 @@ export default function JobsPage() {
         <div className="mb-8">
           <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-sky-100 bg-white/80 px-3 py-1 text-xs font-semibold text-sky-700">
             <span className="h-2 w-2 rounded-full bg-sky-500" />
-            CVISION RECRUITMENT SYSTEM
+            D-CAREER RECRUITMENT SYSTEM
           </div>
 
           <h1 className="text-3xl font-extrabold tracking-tight text-slate-800 md:text-4xl">
@@ -911,7 +911,7 @@ export default function JobsPage() {
         </section>
 
         <p className="mt-6 text-center text-xs text-slate-400">
-          CVISION · Recruitment Management System
+          D-CAREER · Recruitment Management System
         </p>
       </div>
     </main>

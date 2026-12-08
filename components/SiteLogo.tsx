@@ -69,7 +69,7 @@ export default function SiteLogo({
         >
           <Image
             src={logoUrl}
-            alt="Logo CVISION"
+            alt="Logo D-CAREER"
             fill
             unoptimized
             sizes="44px"
@@ -80,14 +80,14 @@ export default function SiteLogo({
         <div
           className={`flex ${boxSize} shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-300 via-blue-500 to-blue-700 text-xl font-extrabold text-white shadow-lg shadow-blue-200`}
         >
-          C
+          D
         </div>
       )}
 
       <span
         className={`bg-gradient-to-r from-sky-500 to-blue-700 bg-clip-text ${textSize} font-extrabold tracking-tight text-transparent`}
       >
-        CVISION
+        D-CAREER
       </span>
     </div>
   );
