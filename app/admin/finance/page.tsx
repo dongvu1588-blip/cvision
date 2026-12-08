@@ -151,9 +151,9 @@ export default function FinancePage() {
   }, [router]);
 
   useEffect(() => {
-    const today = currentDate();
-    setMonth(today.slice(0, 7));
-    setTransactionDate(today);
+    // Mặc định hiển thị toàn bộ dữ liệu; người dùng có thể chọn riêng từng tháng.
+    setMonth("");
+    setTransactionDate(currentDate());
     void loadData();
   }, [loadData]);
 
@@ -162,11 +162,11 @@ export default function FinancePage() {
     [revenues]
   );
   const monthRevenues = useMemo(
-    () => confirmedRevenues.filter((item) => monthOf(item.payment_date) === month),
+    () => confirmedRevenues.filter((item) => !month || monthOf(item.payment_date) === month),
     [confirmedRevenues, month]
   );
   const monthExpenses = useMemo(
-    () => expenses.filter((item) => monthOf(item.expense_date) === month),
+    () => expenses.filter((item) => !month || monthOf(item.expense_date) === month),
     [expenses, month]
   );
 
@@ -247,6 +247,9 @@ export default function FinancePage() {
   }, [monthRevenues, monthExpenses]);
 
   const comparison = useMemo(() => {
+    if (!month) {
+      return { previousKey: "", revenue: null, expense: null, profit: null };
+    }
     const [year, monthNumber] = month.split("-").map(Number);
     const previousDate = new Date(year, monthNumber - 2, 1);
     const previousKey = `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, "0")}`;
@@ -388,7 +391,7 @@ export default function FinancePage() {
     { id: "reports", label: "Báo cáo tháng" },
   ];
 
-  const selectedMonthLabel = month ? monthLabel(month) : "Chưa chọn tháng";
+  const selectedMonthLabel = month ? monthLabel(month) : "Tất cả thời gian";
 
   return (
     <div className="min-h-screen bg-[#eef4ff] text-slate-900 md:flex">
@@ -443,7 +446,17 @@ export default function FinancePage() {
               <div className="rounded-full border border-blue-100 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-800">
                 {isAdmin ? "Bạn đang là: Admin" : "Bạn đang là: Nhân viên"}
               </div>
-              <input aria-label="Chọn tháng" type="month" value={month} onChange={(event) => setMonth(event.target.value)} className={inputClass + " w-auto"} />
+              <select
+                aria-label="Lọc thời gian"
+                value={month}
+                onChange={(event) => setMonth(event.target.value)}
+                className={inputClass + " w-auto min-w-[190px]"}
+              >
+                <option value="">Tất cả thời gian</option>
+                {monthlySummary.map((item) => (
+                  <option key={item.key} value={item.key}>{monthLabel(item.key)}</option>
+                ))}
+              </select>
               <button onClick={() => void loadData()} disabled={loading} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold hover:bg-slate-50 disabled:opacity-50">
                 ↻ Làm mới
               </button>
@@ -510,17 +523,33 @@ export default function FinancePage() {
                 </div>
 
                 <div className="rounded-3xl border border-blue-100 bg-white p-5 shadow-sm md:p-6">
-                  <SectionTitle title="Tăng trưởng và so sánh doanh thu" subtitle={`So với ${monthLabel(comparison.previousKey)}`} />
-                  <div className="mt-5 space-y-5">
-                    <ComparisonBar label="Doanh thu" current={revenueTotal} previous={monthlySummary.find((item) => item.key === comparison.previousKey)?.income || 0} color="bg-blue-600" />
-                    <ComparisonBar label="Chi phí" current={expenseTotal} previous={monthlySummary.find((item) => item.key === comparison.previousKey)?.cost || 0} color="bg-rose-500" />
-                    <ComparisonBar label="Lợi nhuận" current={profit} previous={monthlySummary.find((item) => item.key === comparison.previousKey)?.profit || 0} color="bg-emerald-500" />
-                  </div>
-                  <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center">
-                    <GrowthValue label="Doanh thu" value={comparison.revenue} />
-                    <GrowthValue label="Chi phí" value={comparison.expense} />
-                    <GrowthValue label="Lợi nhuận" value={comparison.profit} />
-                  </div>
+                  {month ? (
+                    <>
+                      <SectionTitle title="Tăng trưởng và so sánh doanh thu" subtitle={`So với ${monthLabel(comparison.previousKey)}`} />
+                      <div className="mt-5 space-y-5">
+                        <ComparisonBar label="Doanh thu" current={revenueTotal} previous={monthlySummary.find((item) => item.key === comparison.previousKey)?.income || 0} color="bg-blue-600" />
+                        <ComparisonBar label="Chi phí" current={expenseTotal} previous={monthlySummary.find((item) => item.key === comparison.previousKey)?.cost || 0} color="bg-rose-500" />
+                        <ComparisonBar label="Lợi nhuận" current={profit} previous={monthlySummary.find((item) => item.key === comparison.previousKey)?.profit || 0} color="bg-emerald-500" />
+                      </div>
+                      <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4 text-center">
+                        <GrowthValue label="Doanh thu" value={comparison.revenue} />
+                        <GrowthValue label="Chi phí" value={comparison.expense} />
+                        <GrowthValue label="Lợi nhuận" value={comparison.profit} />
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <SectionTitle title="Tổng hợp tài chính toàn thời gian" subtitle="Số liệu cộng dồn từ tất cả giao dịch đã ghi nhận" />
+                      <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                        <MiniTotal label="Tổng doanh thu" value={money(allTimeRevenue)} />
+                        <MiniTotal label="Tổng chi phí" value={money(allTimeExpenses)} />
+                        <MiniTotal label="Lợi nhuận lũy kế" value={money(allTimeRevenue - allTimeExpenses)} />
+                      </div>
+                      <p className="mt-5 text-xs leading-5 text-slate-500">
+                        Chọn một tháng ở bộ lọc phía trên để xem mức tăng trưởng và so sánh với tháng liền trước.
+                      </p>
+                    </>
+                  )}
                 </div>
               </section>
 
@@ -710,7 +739,7 @@ function EmptyState({ text }: { text: string }) {
 }
 
 function RevenueTable({ items, isAdmin, onEdit, onDelete }: { items: Revenue[]; isAdmin: boolean; onEdit: (item: Revenue) => void; onDelete: (item: Revenue) => void }) {
-  if (!items.length) return <EmptyState text="Chưa có khoản thu đã xác nhận trong tháng này." />;
+  if (!items.length) return <EmptyState text="Không có khoản thu đã xác nhận trong khoảng thời gian đang chọn." />;
   return (
     <div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left text-sm">
       <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-4">Ngày</th><th className="px-5 py-4">Nguồn</th><th className="px-5 py-4">Nội dung</th><th className="px-5 py-4">Khách hàng</th><th className="px-5 py-4 text-right">Số tiền</th>{isAdmin && <th className="px-5 py-4 text-center">Thao tác</th>}</tr></thead>
@@ -720,7 +749,7 @@ function RevenueTable({ items, isAdmin, onEdit, onDelete }: { items: Revenue[]; 
 }
 
 function ExpenseTable({ items, isAdmin, onEdit, onDelete }: { items: Expense[]; isAdmin: boolean; onEdit: (item: Expense) => void; onDelete: (item: Expense) => void }) {
-  if (!items.length) return <EmptyState text="Chưa có khoản chi trong tháng này." />;
+  if (!items.length) return <EmptyState text="Không có khoản chi trong khoảng thời gian đang chọn." />;
   return (
     <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
       <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="px-5 py-4">Ngày</th><th className="px-5 py-4">Danh mục</th><th className="px-5 py-4">Nội dung</th><th className="px-5 py-4">Đơn vị nhận</th><th className="px-5 py-4 text-right">Số tiền</th>{isAdmin && <th className="px-5 py-4 text-center">Thao tác</th>}</tr></thead>
@@ -748,7 +777,7 @@ function TransactionTable({ rows, isAdmin, onEditRevenue, onEditExpense, onDelet
   revenues: Revenue[];
   expenses: Expense[];
 }) {
-  if (!rows.length) return <EmptyState text="Chưa có giao dịch trong tháng này." />;
+  if (!rows.length) return <EmptyState text="Không có giao dịch trong khoảng thời gian đang chọn." />;
 
   const totalIncome = rows.filter((row) => row.type === "Thu").reduce((sum, row) => sum + row.amount, 0);
   const totalExpense = rows.filter((row) => row.type === "Chi").reduce((sum, row) => sum + row.amount, 0);
@@ -819,7 +848,7 @@ function TransactionTable({ rows, isAdmin, onEditRevenue, onEditExpense, onDelet
         </tfoot>
       </table>
       <div className="border-t border-slate-100 bg-white px-4 py-3 text-xs text-slate-500">
-        Tổng cộng {rows.length} giao dịch trong tháng đang chọn · Dữ liệu lấy trực tiếp từ Supabase.
+        Tổng cộng {rows.length} giao dịch trong khoảng thời gian đang chọn · Dữ liệu lấy trực tiếp từ Supabase.
       </div>
     </div>
   );
