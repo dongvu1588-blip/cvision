@@ -24,6 +24,7 @@ type PublicJob = {
 };
 
 const CONTACT_PHONE = "0865023960";
+const CONTACT_ZALO = "https://zalo.me/0865023960";
 const CONTACT_EMAIL = "thanhdongvu1588@gmail.com";
 
 const GMAIL_SUBJECT = encodeURIComponent("Ứng tuyển việc làm - D-CAREER");
@@ -680,7 +681,7 @@ export default function Home() {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
+          <div className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             <div className="rounded-3xl border border-white/30 bg-white/15 p-6 shadow-xl backdrop-blur-xl">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 text-2xl">
                 ☎
@@ -700,6 +701,27 @@ export default function Home() {
                 className="mt-5 inline-flex rounded-xl border border-white/60 px-5 py-3 font-bold text-white transition hover:bg-white hover:text-blue-700"
               >
                 Gọi ngay
+              </a>
+            </div>
+
+            <div className="rounded-3xl border border-white/30 bg-white/15 p-6 shadow-xl backdrop-blur-xl">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/20 text-2xl font-extrabold">
+                Z
+              </div>
+              <h3 className="mt-5 text-lg font-bold">Zalo tư vấn</h3>
+              <p className="mt-2 text-lg font-extrabold text-white">
+                0865023960
+              </p>
+              <p className="mt-2 text-sm text-blue-100">
+                Nhắn tin trực tiếp với D-CAREER qua Zalo.
+              </p>
+              <a
+                href={CONTACT_ZALO}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-5 inline-flex rounded-xl bg-white px-5 py-3 font-bold text-blue-700 transition hover:bg-sky-50"
+              >
+                Chat qua Zalo →
               </a>
             </div>
 
@@ -856,6 +878,19 @@ export default function Home() {
             </p>
           </section>
         )}
+
+        <a
+          href={CONTACT_ZALO}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Liên hệ D-CAREER qua Zalo"
+          className="flex h-12 items-center gap-2 rounded-full border border-white/70 bg-[#0068FF] px-5 font-bold text-white shadow-xl shadow-blue-300/50 transition hover:-translate-y-1 hover:bg-[#0055D4]"
+        >
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-sm font-black text-[#0068FF]">
+            Z
+          </span>
+          <span>Chat qua Zalo</span>
+        </a>
 
         <button
           type="button"
