@@ -29,12 +29,19 @@ type Job = {
   companies: { name: string } | null;
 };
 
-type Match = {
+type JobMatchResult = {
   job_id: string;
   job_title?: string;
   match_score: number;
   reasons?: string[];
   missing_skills?: string[];
+  score_breakdown?: {
+    skills: number | null;
+    experience: number | null;
+    education: number | null;
+    language: number | null;
+    location: number | null;
+  };
   recommendation?: string;
 };
 
@@ -42,7 +49,7 @@ export default function AIJobMatcher() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [candidate, setCandidate] = useState<Candidate | null>(null);
-  const [matches, setMatches] = useState<Match[]>([]);
+  const [matches, setMatches] = useState<JobMatchResult[]>([]);
   const [summary, setSummary] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadingJobs, setLoadingJobs] = useState(true);
@@ -553,6 +560,44 @@ export default function AIJobMatcher() {
                     </p>
                   </div>
                 </div>
+
+                {match.score_breakdown && (
+                  <div className="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3">
+                    <p className="text-sm font-bold text-slate-800">
+                      Phân tích mức độ phù hợp theo tiêu chí
+                    </p>
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      {([
+                        ["skills", "Kỹ năng"],
+                        ["experience", "Kinh nghiệm"],
+                        ["education", "Học vấn"],
+                        ["language", "Ngoại ngữ"],
+                        ["location", "Địa điểm"],
+                      ] as const).map(([key, label]) => {
+                        const value = match.score_breakdown?.[key];
+                        return (
+                          <div key={key}>
+                            <div className="mb-1 flex items-center justify-between gap-2 text-xs">
+                              <span className="font-medium text-slate-600">{label}</span>
+                              <span className="font-bold text-slate-800">
+                                {typeof value === "number" ? `${value}/100` : "Chưa đủ dữ liệu"}
+                              </span>
+                            </div>
+                            <div className="h-2 overflow-hidden rounded-full bg-slate-200">
+                              <div
+                                className="h-full rounded-full bg-violet-500"
+                                style={{ width: `${typeof value === "number" ? value : 0}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="mt-3 text-[11px] leading-5 text-slate-500">
+                      Điểm từng tiêu chí là đánh giá tham khảo từ thông tin CV và JD, không phải xác suất trúng tuyển.
+                    </p>
+                  </div>
+                )}
 
                 {match.reasons && match.reasons.length > 0 && (
                   <div className="mt-4">
