@@ -1,8 +1,53 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { generateJobMatchJson } from "@/lib/ai-provider";
+import {
+  consumeAiQuota,
+  attachVisitorCookie,
+} from "@/lib/membership-quota";
 
-function parseJson(raw: string): any {
+type Candidate = {
+  full_name?: string | null;
+  birth_year?: number | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  province?: string | null;
+  education?: string | null;
+  languages?: string[];
+  skills?: string[];
+  experience?: string | null;
+  latest_position?: string | null;
+  latest_company?: string | null;
+};
+
+type Job = {
+  id: string;
+  title?: string;
+  position?: string;
+  job_title?: string;
+  description?: string;
+  requirements?: string;
+  salary?: string;
+  location?: string;
+  province?: string;
+  experience?: string;
+  education?: string;
+  languages?: string;
+  skills?: string;
+  status?: string;
+  [key: string]: unknown;
+};
+
+type Recommendation = {
+  job_id: string;
+  match_score: number;
+  reasons: string[];
+  missing_skills: string[];
+  recommendation: string;
+};
+
+function parseJson(raw: string): unknown {
   const cleaned = raw
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
@@ -24,199 +69,310 @@ function parseJson(raw: string): any {
 }
 
 function toStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => typeof item === "string")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
 
-  return value
-    .filter((item) => typeof item === "string")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  if (typeof value === "string" && value.trim()) {
+    return [value.trim()];
+  }
+
+  return [];
+}
+
+function normalizeRecommendation(
+  item: Record<string, unknown>,
+  validJobIds: Set<string>
+): Recommendation | null {
+  const jobId =
+    typeof item.job_id === "string"
+      ? item.job_id
+      : "";
+
+  if (!jobId || !validJobIds.has(jobId)) {
+    return null;
+  }
+
+  const rawScore = Number(item.match_score);
+
+  const score = Number.isFinite(rawScore)
+    ? Math.max(0, Math.min(100, Math.round(rawScore)))
+    : 0;
+
+  return {
+    job_id: jobId,
+    match_score: score,
+    reasons: toStringArray(item.reasons),
+    missing_skills: toStringArray(item.missing_skills),
+    recommendation:
+      typeof item.recommendation === "string"
+        ? item.recommendation.trim()
+        : "",
+  };
+}
+
+function errorResponse(
+  message: string,
+  status: number,
+  visitorCookie?: string
+) {
+  const response = NextResponse.json(
+    {
+      success: false,
+      error: message,
+    },
+    { status }
+  );
+
+  return attachVisitorCookie(response, visitorCookie);
 }
 
 export async function POST(request: NextRequest) {
+  let visitorCookie: string | undefined;
+
   try {
     const body = await request.json();
-    const { candidate, jobs } = body;
+
+    const candidate = body?.candidate as Candidate;
+    const rawJobs = body?.jobs;
 
     if (
       !candidate ||
       typeof candidate !== "object" ||
       Array.isArray(candidate)
     ) {
-      return NextResponse.json(
-        { success: false, error: "Thiếu thông tin ứng viên." },
-        { status: 400 }
+      return errorResponse(
+        "Thông tin ứng viên không hợp lệ.",
+        400
       );
     }
 
-    if (!Array.isArray(jobs) || jobs.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "Không có tin tuyển dụng để đối chiếu." },
-        { status: 400 }
+    if (!Array.isArray(rawJobs)) {
+      return errorResponse(
+        "Danh sách việc làm không hợp lệ.",
+        400
       );
     }
 
-    const validJobs = jobs.filter(
-      (job: any) =>
-        job &&
-        job.id !== null &&
-        job.id !== undefined
+    const jobs = rawJobs.filter(
+      (job: unknown): job is Job =>
+        Boolean(
+          job &&
+          typeof job === "object" &&
+          !Array.isArray(job) &&
+          typeof (job as Job).id === "string" &&
+          (job as Job).id.trim()
+        )
     );
 
-    if (validJobs.length === 0) {
-      return NextResponse.json(
-        { success: false, error: "Không có công việc với ID hợp lệ." },
-        { status: 400 }
+    if (jobs.length === 0) {
+      return errorResponse(
+        "Hiện chưa có tin tuyển dụng hợp lệ để đối chiếu.",
+        400
       );
+    }
+
+    // Chỉ đối chiếu với những công việc đang tuyển.
+    const activeJobs = jobs.filter(
+      (job) =>
+        typeof job.status === "string" &&
+        job.status.trim().toLowerCase() === "đang tuyển"
+    );
+
+    if (activeJobs.length === 0) {
+      return errorResponse(
+        "Hiện chưa có tin tuyển dụng đang tuyển để đối chiếu.",
+        400
+      );
+    }
+
+    // Kiểm tra và trừ lượt đề xuất việc làm.
+    const quotaAccess = await consumeAiQuota(
+      request,
+      "job_match"
+    );
+
+    if (!quotaAccess.success) {
+      return errorResponse(
+        quotaAccess.error || "Không thể kiểm tra hạn mức AI.",
+        quotaAccess.status
+      );
+    }
+
+    visitorCookie = quotaAccess.visitorCookie;
+
+    if (!quotaAccess.quota?.allowed) {
+      const response = NextResponse.json(
+        {
+          success: false,
+          error:
+            "Bạn đã sử dụng hết lượt đề xuất việc làm trong tháng.",
+          quota: quotaAccess.quota,
+        },
+        { status: 429 }
+      );
+
+      return attachVisitorCookie(response, visitorCookie);
     }
 
     const prompt = `
-Bạn là chuyên gia tuyển dụng và tư vấn nghề nghiệp của CVISION.
+Bạn là chuyên gia tuyển dụng và tư vấn nghề nghiệp của nền tảng D-CAREER.
 
-Hãy phân tích hồ sơ ứng viên và so sánh với danh sách việc làm.
+NHIỆM VỤ:
+Phân tích hồ sơ ứng viên và so sánh với danh sách công việc đang tuyển.
+Đưa ra những công việc phù hợp nhất với ứng viên.
 
 THÔNG TIN ỨNG VIÊN:
 ${JSON.stringify(candidate, null, 2)}
 
-DANH SÁCH VIỆC LÀM:
-${JSON.stringify(validJobs, null, 2)}
+DANH SÁCH CÔNG VIỆC ĐANG TUYỂN:
+${JSON.stringify(activeJobs, null, 2)}
 
-YÊU CẦU:
-1. Chỉ đề xuất công việc có trong danh sách.
-2. Chỉ đề xuất công việc có trạng thái "Đang tuyển".
-3. Đánh giá dựa trên kinh nghiệm, kỹ năng, học vấn, ngoại ngữ và địa điểm.
-4. Không tự bịa thông tin.
-5. match_score là số nguyên từ 0 đến 100.
-6. Nêu lý do phù hợp và yêu cầu còn thiếu.
-7. Sắp xếp từ phù hợp nhất đến thấp nhất.
-8. Tối đa 5 công việc.
-9. job_id phải khớp chính xác với ID công việc.
+NGUYÊN TẮC ĐÁNH GIÁ:
+1. Đánh giá dựa trên kỹ năng, kinh nghiệm, học vấn, vị trí và ngoại ngữ.
+2. Ưu tiên công việc có yêu cầu gần với năng lực thực tế của ứng viên.
+3. Không tự bịa thông tin ứng viên hoặc yêu cầu tuyển dụng.
+4. Không đề xuất công việc không có trong danh sách được cung cấp.
+5. Chỉ sử dụng job_id có trong danh sách công việc.
+6. Điểm phù hợp từ 0 đến 100.
+7. reasons phải nêu lý do phù hợp cụ thể.
+8. missing_skills nêu những kỹ năng ứng viên còn thiếu so với công việc.
+9. recommendation đưa ra lời khuyên ngắn gọn, thực tế.
+10. Sắp xếp công việc theo điểm phù hợp giảm dần.
+11. Tối đa 5 công việc phù hợp nhất.
+12. Tất cả nội dung trả lời bằng tiếng Việt.
 
-CHỈ TRẢ VỀ JSON HỢP LỆ:
+ĐỊNH DẠNG KẾT QUẢ:
+Chỉ trả về JSON hợp lệ theo cấu trúc:
+
 {
-  "summary": "Nhận xét tổng quan về ứng viên",
+  "summary": "Nhận xét tổng quan về mức độ phù hợp của ứng viên",
   "recommendations": [
     {
-      "job_id": "ID công việc chính xác",
-      "job_title": "Tên vị trí",
+      "job_id": "ID công việc trong danh sách",
       "match_score": 85,
-      "reasons": ["Lý do phù hợp"],
-      "missing_skills": ["Kỹ năng còn thiếu"],
-      "recommendation": "Đánh giá và đề xuất"
+      "reasons": [
+        "Lý do phù hợp thứ nhất",
+        "Lý do phù hợp thứ hai"
+      ],
+      "missing_skills": [
+        "Kỹ năng còn thiếu"
+      ],
+      "recommendation": "Lời khuyên dành cho ứng viên"
     }
   ]
 }
+
+Không sử dụng Markdown.
+Không giải thích bên ngoài JSON.
 `;
 
-    const aiResult = await generateJobMatchJson(prompt);
-    const result = parseJson(aiResult.text);
+    const result = await generateJobMatchJson(prompt);
 
-    if (!result || typeof result !== "object") {
-      throw new Error("Kết quả phân tích không hợp lệ.");
+    const parsed = parseJson(result.text);
+
+    if (
+      !parsed ||
+      typeof parsed !== "object" ||
+      Array.isArray(parsed)
+    ) {
+      throw new Error("Dữ liệu AI trả về không hợp lệ.");
     }
 
+    const aiData = parsed as Record<string, unknown>;
+
     const validJobIds = new Set(
-      validJobs.map((job: any) => String(job.id))
+      activeJobs.map((job) => job.id)
     );
 
-    const recommendations = Array.isArray(result.recommendations)
-      ? result.recommendations
-          .filter(
-            (item: any) =>
-              item &&
-              item.job_id !== undefined &&
-              validJobIds.has(String(item.job_id))
-          )
-          .map((item: any) => ({
-            job_id: String(item.job_id),
-            job_title:
-              typeof item.job_title === "string"
-                ? item.job_title
-                : "",
-            match_score: Math.max(
-              0,
-              Math.min(
-                100,
-                Math.round(Number(item.match_score) || 0)
-              )
-            ),
-            reasons: toStringArray(item.reasons),
-            missing_skills: toStringArray(item.missing_skills),
-            recommendation:
-              typeof item.recommendation === "string"
-                ? item.recommendation
-                : "",
-          }))
-          .sort(
-            (a: any, b: any) =>
-              b.match_score - a.match_score
-          )
-          .slice(0, 5)
+    const rawRecommendations = Array.isArray(
+      aiData.recommendations
+    )
+      ? aiData.recommendations
       : [];
 
-    console.log("[CVISION] Job matching completed:", {
-      provider: aiResult.provider,
+    const recommendations = rawRecommendations
+      .filter(
+        (item): item is Record<string, unknown> =>
+          Boolean(
+            item &&
+            typeof item === "object" &&
+            !Array.isArray(item)
+          )
+      )
+      .map((item) =>
+        normalizeRecommendation(item, validJobIds)
+      )
+      .filter(
+        (item): item is Recommendation => item !== null
+      )
+      .sort(
+        (a, b) => b.match_score - a.match_score
+      )
+      .slice(0, 5);
+
+    const summary =
+      typeof aiData.summary === "string"
+        ? aiData.summary.trim()
+        : "AI đã hoàn thành việc đối chiếu hồ sơ với các vị trí đang tuyển.";
+
+    console.log("[D-CAREER] Job matching completed:", {
+      provider: result.provider,
+      candidate: candidate.full_name || "Unknown",
+      jobsCompared: activeJobs.length,
       recommendations: recommendations.length,
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
-      provider: aiResult.provider,
+      provider: result.provider,
       result: {
-        summary:
-          typeof result.summary === "string"
-            ? result.summary
-            : "",
+        summary,
         recommendations,
       },
+      quota: quotaAccess.quota,
     });
+
+    return attachVisitorCookie(response, visitorCookie);
   } catch (error) {
-    console.error("[CVISION] Job matching error:", error);
+    console.error("[D-CAREER] Job match error:", error);
 
     const message =
-      error instanceof Error ? error.message : String(error);
+      error instanceof Error
+        ? error.message
+        : String(error);
 
     if (message === "OPENAI_FALLBACK_NOT_CONFIGURED") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Gemini đang gặp sự cố nhưng chưa cấu hình OpenAI dự phòng.",
-          error_code: message,
-        },
-        { status: 503 }
+      return errorResponse(
+        "Gemini đang gặp sự cố nhưng chưa cấu hình OPENAI_API_KEY.",
+        503,
+        visitorCookie
       );
     }
 
     if (message === "AI_PROVIDER_KEYS_MISSING") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Chưa cấu hình API Key cho các nhà cung cấp AI.",
-          error_code: message,
-        },
-        { status: 500 }
+      return errorResponse(
+        "Chưa cấu hình API Key cho các nhà cung cấp AI.",
+        500,
+        visitorCookie
       );
     }
 
     if (message === "ALL_AI_PROVIDERS_FAILED") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Gemini và OpenAI đều chưa thể phân tích việc làm. Vui lòng thử lại sau.",
-          error_code: message,
-        },
-        { status: 503 }
+      return errorResponse(
+        "Các nhà cung cấp AI hiện không thể xử lý yêu cầu. Vui lòng thử lại sau.",
+        503,
+        visitorCookie
       );
     }
 
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Không thể phân tích việc làm phù hợp.",
-      },
-      { status: 500 }
+    return errorResponse(
+      `Không thể đề xuất việc làm: ${message}`,
+      500,
+      visitorCookie
     );
   }
 }

@@ -1,9 +1,13 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { generateCvJson } from "@/lib/ai-provider";
+import {
+  consumeAiQuota,
+  attachVisitorCookie,
+} from "@/lib/membership-quota";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
-
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const MAX_TEXT_LENGTH = 120000;
@@ -226,7 +230,6 @@ function normalizeCandidate(data: unknown): Candidate {
   }
 
   const item = data as Record<string, unknown>;
-
   const rawYear = item.birth_year;
 
   const year =
@@ -314,6 +317,8 @@ Không Markdown, không giải thích ngoài JSON.
 `;
 
 export async function POST(request: NextRequest) {
+  let visitorCookie: string | undefined;
+
   try {
     const formData = await request.formData();
     const file = formData.get("file");
@@ -400,6 +405,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Kiểm tra và trừ lượt AI đọc CV.
+    const quotaAccess = await consumeAiQuota(
+      request,
+      "cv_analysis"
+    );
+
+    if (!quotaAccess.success) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: quotaAccess.error,
+        },
+        { status: quotaAccess.status }
+      );
+    }
+
+    visitorCookie = quotaAccess.visitorCookie;
+
+    if (!quotaAccess.quota?.allowed) {
+      const response = NextResponse.json(
+        {
+          success: false,
+          error: "Bạn đã sử dụng hết lượt phân tích CV trong tháng.",
+          quota: quotaAccess.quota,
+        },
+        { status: 429 }
+      );
+
+      return attachVisitorCookie(response, visitorCookie);
+    }
+
+    // Gọi AI đọc và trích xuất CV.
     const result = await generateCvJson(
       prompt,
       bytes.toString("base64"),
@@ -419,7 +456,7 @@ export async function POST(request: NextRequest) {
       extension,
     });
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       candidate,
       provider: result.provider,
@@ -429,15 +466,20 @@ export async function POST(request: NextRequest) {
         result.provider === "gemini"
           ? "Gemini đã đọc và dịch CV thành công."
           : "AI dự phòng đã đọc và dịch CV thành công.",
+      quota: quotaAccess.quota,
     });
+
+    return attachVisitorCookie(response, visitorCookie);
   } catch (error) {
     console.error("[D-CAREER] Read CV error:", error);
 
     const message =
       error instanceof Error ? error.message : String(error);
 
+    let response: NextResponse;
+
     if (message === "OPENAI_FALLBACK_NOT_CONFIGURED") {
-      return NextResponse.json(
+      response = NextResponse.json(
         {
           success: false,
           error: "Gemini đang gặp sự cố nhưng chưa cấu hình OPENAI_API_KEY.",
@@ -445,10 +487,8 @@ export async function POST(request: NextRequest) {
         },
         { status: 503 }
       );
-    }
-
-    if (message === "AI_PROVIDER_KEYS_MISSING") {
-      return NextResponse.json(
+    } else if (message === "AI_PROVIDER_KEYS_MISSING") {
+      response = NextResponse.json(
         {
           success: false,
           error: "Chưa cấu hình API Key cho các nhà cung cấp AI.",
@@ -456,10 +496,8 @@ export async function POST(request: NextRequest) {
         },
         { status: 500 }
       );
-    }
-
-    if (message === "ALL_AI_PROVIDERS_FAILED") {
-      return NextResponse.json(
+    } else if (message === "ALL_AI_PROVIDERS_FAILED") {
+      response = NextResponse.json(
         {
           success: false,
           error: "Cả Gemini và AI dự phòng đều không thể đọc CV. Vui lòng thử lại sau.",
@@ -467,14 +505,16 @@ export async function POST(request: NextRequest) {
         },
         { status: 503 }
       );
+    } else {
+      response = NextResponse.json(
+        {
+          success: false,
+          error: `Không thể đọc CV: ${message}`,
+        },
+        { status: 500 }
+      );
     }
 
-    return NextResponse.json(
-      {
-        success: false,
-        error: `Không thể đọc CV: ${message}`,
-      },
-      { status: 500 }
-    );
+    return attachVisitorCookie(response, visitorCookie);
   }
 }

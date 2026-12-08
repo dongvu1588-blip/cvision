@@ -11,6 +11,17 @@ type ChatMessage = {
   content: string;
 };
 
+type ChatQuota = {
+  allowed: boolean;
+  plan: "free" | "student" | "pro";
+  feature: "chat_message";
+  limit: number;
+  used: number;
+  remaining: number;
+  period_start: string;
+  reset_at: string;
+};
+
 type PublicJob = {
   id: string;
   title: string;
@@ -87,6 +98,7 @@ export default function Home() {
   const [chatInput, setChatInput] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState("");
+  const [chatQuota, setChatQuota] = useState<ChatQuota | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
@@ -121,12 +133,30 @@ export default function Home() {
     setChatLoading(true);
 
     try {
+      // Lấy phiên đăng nhập hiện tại để API nhận diện đúng gói thành viên.
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+
       const response = await fetch("/api/ai/chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ message }),
       });
       const data = await response.json();
+
+      // Cập nhật hạn mức kể cả khi API trả về 429 (đã hết lượt).
+      if (data.quota) {
+        setChatQuota(data.quota as ChatQuota);
+      }
 
       if (!response.ok || !data.success || typeof data.reply !== "string") {
         throw new Error(data.error || "Trợ lý AI chưa thể trả lời. Vui lòng thử lại.");
@@ -810,6 +840,39 @@ export default function Home() {
                 ×
               </button>
             </div>
+
+            {chatQuota && (
+              <div className="border-b border-sky-100 bg-sky-50 px-4 py-2.5">
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <span className="font-bold uppercase text-blue-800">
+                    Gói {chatQuota.plan.toUpperCase()}
+                  </span>
+                  <span className="font-semibold text-slate-600">
+                    {chatQuota.remaining >= 2147483647
+                      ? "Không giới hạn lượt"
+                      : `Còn ${chatQuota.remaining}/${chatQuota.limit} lượt`}
+                  </span>
+                </div>
+                {chatQuota.remaining < 2147483647 && (
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sky-100">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-600"
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          chatQuota.limit > 0
+                            ? (chatQuota.used / chatQuota.limit) * 100
+                            : 0
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                )}
+                <p className="mt-1 text-[10px] text-slate-500">
+                  Hạn mức chatbot được làm mới vào đầu tháng tiếp theo.
+                </p>
+              </div>
+            )}
 
             <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
               {chatMessages.map((item, index) => (
