@@ -212,6 +212,7 @@ export default function Home() {
             <Link href="/" onClick={(event) => { event.preventDefault(); scrollToSection(); }} className="cvision-nav-link cvision-nav-link-active">Trang chủ</Link>
             <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-nav-link">Việc làm</Link>
             <Link href="/ai-career" className="cvision-nav-link">CV AI & Việc làm</Link>
+            <Link href="/career-mentor" className="cvision-nav-link">Career Mentor AI</Link>
             <Link href="#services" onClick={(event) => { event.preventDefault(); scrollToSection("services"); }} className="cvision-nav-link">Dịch vụ CV</Link>
             <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="cvision-nav-link">Doanh nghiệp</Link>
             <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-nav-link">Về D-CAREER</Link>
@@ -244,6 +245,7 @@ export default function Home() {
                 ["Trang chủ", "/"],
                 ["Việc làm", "#jobs"],
                 ["CV AI & Việc làm", "/ai-career"],
+                ["Career Mentor AI", "/career-mentor"],
                 ["Dịch vụ CV", "#services"],
                 ["Doanh nghiệp", "#contact"],
                 ["Về D-CAREER", "#about"],
@@ -305,6 +307,12 @@ export default function Home() {
                 className="inline-flex items-center gap-3 rounded-md border border-white/75 bg-white/5 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-white hover:text-slate-950"
               >
                 CV AI & Việc làm
+              </Link>
+              <Link
+                href="/career-mentor"
+                className="inline-flex items-center gap-3 rounded-md border border-violet-200/80 bg-violet-500/20 px-8 py-4 text-base font-bold text-white backdrop-blur-sm transition hover:bg-violet-200 hover:text-slate-950"
+              >
+                Career Mentor AI <span aria-hidden="true">✦</span>
               </Link>
               <Link
                 href="#services"

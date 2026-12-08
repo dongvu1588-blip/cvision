@@ -16,6 +16,104 @@ function parseJson(text: string): unknown {
   return JSON.parse(cleaned);
 }
 
+function getErrorStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== "object") return undefined;
+  const item = error as { status?: number; code?: number; response?: { status?: number } };
+  return item.status ?? item.code ?? item.response?.status;
+}
+
+function isTemporaryAiError(error: unknown): boolean {
+  const status = getErrorStatus(error);
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return (
+    status === 408 ||
+    status === 429 ||
+    status === 500 ||
+    status === 502 ||
+    status === 503 ||
+    status === 504 ||
+    message.includes("unavailable") ||
+    message.includes("high demand") ||
+    message.includes("temporarily") ||
+    message.includes("resource_exhausted") ||
+    message.includes("rate limit")
+  );
+}
+
+function wait(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Thử lần lượt các model Gemini. Chỉ retry các lỗi tạm thời như 429/503,
+ * không retry lỗi xác thực hoặc request không hợp lệ.
+ *
+ * Có thể tùy chỉnh danh sách bằng GEMINI_MODEL và GEMINI_FALLBACK_MODELS
+ * trong Environment Variables của Vercel.
+ */
+async function generateWithFallback(
+  ai: GoogleGenAI,
+  contents: string,
+  jsonMode = false
+) {
+  const primary = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const fallbacks = (process.env.GEMINI_FALLBACK_MODELS || "gemini-3.1-flash-lite,gemini-3.5-flash")
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean);
+  const models = [...new Set([primary, ...fallbacks])];
+
+  let lastError: unknown;
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        return await ai.models.generateContent({
+          model,
+          contents,
+          ...(jsonMode ? { config: { responseMimeType: "application/json" } } : {}),
+        });
+      } catch (error) {
+        lastError = error;
+        if (!isTemporaryAiError(error)) throw error;
+        if (attempt === 0) await wait(500);
+      }
+    }
+  }
+
+  throw lastError || new Error("Các mô hình AI hiện không phản hồi.");
+}
+
+function safeStringArray(value: unknown, maxItems = 8): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, maxItems).map((item) => cleanText(item, 500)).filter(Boolean);
+}
+
+function safeObjectArray(
+  value: unknown,
+  maxItems: number,
+  keys: string[]
+): Record<string, unknown>[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, maxItems).filter(
+    (item): item is Record<string, unknown> =>
+      Boolean(item) && typeof item === "object" && !Array.isArray(item)
+  ).map((item) => {
+    const result: Record<string, unknown> = {};
+    for (const key of keys) {
+      const field = item[key];
+      if (key === "goals" || key === "missing_skills") {
+        result[key] = safeStringArray(field, 8);
+      } else if (key === "match_score") {
+        result[key] = Math.max(0, Math.min(100, Number(field) || 0));
+      } else {
+        result[key] = cleanText(field, 1000);
+      }
+    }
+    return result;
+  });
+}
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -29,10 +127,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Máy chủ chưa cấu hình Supabase." }, { status: 500 });
     }
 
-    const body = await request.json();
-    const mode = body?.mode;
-    const candidate = body?.candidate as Candidate | undefined;
+    let body: any;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Dữ liệu gửi lên không hợp lệ." }, { status: 400 });
+    }
 
+    const mode = body?.mode;
+    if (mode !== "analyze" && mode !== "chat") {
+      return NextResponse.json({ error: "Chế độ yêu cầu không hợp lệ." }, { status: 400 });
+    }
+
+    const candidate = body?.candidate as Candidate | undefined;
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
       return NextResponse.json({ error: "Thông tin hồ sơ không hợp lệ." }, { status: 400 });
     }
@@ -109,20 +216,36 @@ Trả về DUY NHẤT JSON hợp lệ theo cấu trúc:
 }
 Tối đa 5 suggested_roles, 5 job_matches, 5 mục mỗi mảng hướng dẫn. Viết bằng tiếng Việt.
 `;
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash-lite",
-        contents: prompt,
-        config: { responseMimeType: "application/json" },
-      });
-
+      const response = await generateWithFallback(ai, prompt, true);
       const raw = response.text?.trim();
-      if (!raw) throw new Error("AI không trả về báo cáo.");
-      const report = parseJson(raw) as Record<string, unknown>;
+      if (!raw) {
+        return NextResponse.json({ error: "AI chưa trả về báo cáo. Bạn vui lòng thử lại." }, { status: 503 });
+      }
 
-      // Chỉ giữ job matches có ID thật từ danh sách Supabase.
-      const validIds = new Set(jobData.map((job) => job.id));
+      let report: Record<string, unknown>;
+      try {
+        report = parseJson(raw) as Record<string, unknown>;
+      } catch {
+        console.error("[Career Mentor] AI returned invalid JSON");
+        return NextResponse.json({ error: "AI trả về dữ liệu chưa đúng định dạng. Bạn vui lòng thử lại." }, { status: 502 });
+      }
+
+      const validJobs = new Map(jobData.map((job) => [job.id, job]));
       const safeMatches = Array.isArray(report.job_matches)
-        ? report.job_matches.filter((item: any) => item && validIds.has(String(item.job_id)))
+        ? report.job_matches.slice(0, 10).flatMap((item: any) => {
+            if (!item || !validJobs.has(String(item.job_id))) return [];
+            const realJob = validJobs.get(String(item.job_id))!;
+            return [{
+              job_id: realJob.id,
+              title: realJob.title,
+              company: realJob.company,
+              location: realJob.location,
+              salary: realJob.salary,
+              match_score: Math.max(0, Math.min(100, Number(item.match_score) || 0)),
+              reason: cleanText(item.reason, 1200),
+              missing_skills: safeStringArray(item.missing_skills, 8),
+            }];
+          })
         : [];
 
       return NextResponse.json({
@@ -130,34 +253,31 @@ Tối đa 5 suggested_roles, 5 job_matches, 5 mục mỗi mảng hướng dẫn.
         report: {
           profile_summary: cleanText(report.profile_summary, 3000),
           career_readiness_score: Math.max(0, Math.min(100, Number(report.career_readiness_score) || 0)),
-          strengths: Array.isArray(report.strengths) ? report.strengths.slice(0, 8).map((x) => cleanText(x, 500)) : [],
-          improvement_areas: Array.isArray(report.improvement_areas) ? report.improvement_areas.slice(0, 8).map((x) => cleanText(x, 500)) : [],
-          suggested_roles: Array.isArray(report.suggested_roles) ? report.suggested_roles.slice(0, 5) : [],
+          strengths: safeStringArray(report.strengths),
+          improvement_areas: safeStringArray(report.improvement_areas),
+          suggested_roles: safeObjectArray(report.suggested_roles, 5, ["title", "reason"]),
           job_matches: safeMatches.slice(0, 5),
-          roadmap: Array.isArray(report.roadmap) ? report.roadmap.slice(0, 6) : [],
-          interview_tips: Array.isArray(report.interview_tips) ? report.interview_tips.slice(0, 8).map((x) => cleanText(x, 500)) : [],
-          next_steps: Array.isArray(report.next_steps) ? report.next_steps.slice(0, 8).map((x) => cleanText(x, 500)) : [],
+          roadmap: safeObjectArray(report.roadmap, 6, ["period", "goals"]),
+          interview_tips: safeStringArray(report.interview_tips),
+          next_steps: safeStringArray(report.next_steps),
         },
       });
     }
 
-    if (mode === "chat") {
-      const message = cleanText(body?.message, 2000);
-      if (!message) {
-        return NextResponse.json({ error: "Vui lòng nhập câu hỏi." }, { status: 400 });
-      }
+    const message = cleanText(body?.message, 2000);
+    if (!message) {
+      return NextResponse.json({ error: "Vui lòng nhập câu hỏi." }, { status: 400 });
+    }
 
-      const report = body?.report && typeof body.report === "object" ? body.report : {};
-      const history = Array.isArray(body?.history)
-        ? body.history.slice(-8).map((item: any) => ({
-            role: item?.role === "assistant" ? "assistant" : "user",
-            content: cleanText(item?.content, 1500),
-          }))
-        : [];
+    const report = body?.report && typeof body.report === "object" ? body.report : {};
+    const history = Array.isArray(body?.history)
+      ? body.history.slice(-8).map((item: any) => ({
+          role: item?.role === "assistant" ? "assistant" : "user",
+          content: cleanText(item?.content, 1500),
+        }))
+      : [];
 
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash-lite",
-        contents: `
+    const chatPrompt = `
 Bạn là CVISION Career Mentor, cố vấn nghề nghiệp thân thiện và thực tế.
 Tư vấn dựa trên hồ sơ và báo cáo của ứng viên. Không bịa thông tin việc làm, mức lương, kỹ năng hay kinh nghiệm.
 Nếu người dùng hỏi việc làm cụ thể, chỉ tham chiếu danh sách việc làm thật bên dưới.
@@ -178,20 +298,24 @@ ${history.map((item: any) => `${item.role}: ${item.content}`).join("\n")}
 
 CÂU HỎI MỚI:
 ${message}
-`,
-      });
-
-      return NextResponse.json({
-        success: true,
-        reply: response.text?.trim() || "Mình chưa tạo được câu trả lời. Bạn thử hỏi lại nhé.",
-      });
-    }
-
-    return NextResponse.json({ error: "Chế độ yêu cầu không hợp lệ." }, { status: 400 });
+`;
+    const response = await generateWithFallback(ai, chatPrompt);
+    return NextResponse.json({
+      success: true,
+      reply: response.text?.trim() || "Mình chưa tạo được câu trả lời. Bạn thử hỏi lại nhé.",
+    });
   } catch (error) {
     console.error("[Career Mentor] Error:", error);
+
+    if (isTemporaryAiError(error)) {
+      return NextResponse.json(
+        { error: "Các mô hình AI đang quá tải hoặc tạm thời không phản hồi. Hệ thống đã thử mô hình dự phòng; bạn vui lòng đợi khoảng 1 phút rồi thử lại." },
+        { status: 503 }
+      );
+    }
+
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Career Mentor đang gặp sự cố. Vui lòng thử lại." },
+      { error: "Career Mentor đang gặp sự cố. Vui lòng thử lại sau." },
       { status: 500 }
     );
   }
