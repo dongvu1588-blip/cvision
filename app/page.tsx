@@ -211,9 +211,7 @@ export default function Home() {
           <nav className="hidden items-center gap-7 text-sm font-semibold text-white lg:flex">
             <Link href="/" onClick={(event) => { event.preventDefault(); scrollToSection(); }} className="cvision-nav-link cvision-nav-link-active">Trang chủ</Link>
             <Link href="#jobs" onClick={(event) => { event.preventDefault(); scrollToSection("jobs"); }} className="cvision-nav-link">Việc làm</Link>
-            <Link href="/ai-career" className="cvision-nav-link">CV AI & Việc làm</Link>
-            <Link href="/career-mentor" className="cvision-nav-link">Career Mentor AI</Link>
-            <Link href="/career-discovery" className="cvision-nav-link">Định hướng nghề nghiệp AI</Link>
+            <Link href="/membership" className="cvision-nav-link">Gói thành viên</Link>
             <Link href="#services" onClick={(event) => { event.preventDefault(); scrollToSection("services"); }} className="cvision-nav-link">Dịch vụ CV</Link>
             <Link href="#contact" onClick={(event) => { event.preventDefault(); scrollToSection("contact"); }} className="cvision-nav-link">Doanh nghiệp</Link>
             <Link href="#about" onClick={(event) => { event.preventDefault(); scrollToSection("about"); }} className="cvision-nav-link">Về D-CAREER</Link>
@@ -245,9 +243,7 @@ export default function Home() {
               {[
                 ["Trang chủ", "/"],
                 ["Việc làm", "#jobs"],
-                ["CV AI & Việc làm", "/ai-career"],
-                ["Career Mentor AI", "/career-mentor"],
-                ["Định hướng nghề nghiệp AI", "/career-discovery"],
+                ["Gói thành viên", "/membership"],
                 ["Dịch vụ CV", "#services"],
                 ["Doanh nghiệp", "#contact"],
                 ["Về D-CAREER", "#about"],
