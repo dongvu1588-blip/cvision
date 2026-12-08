@@ -168,9 +168,34 @@ Yêu cầu số lượng: suitableFields 4-6; careerIdeas 4-6; roadmap 3 giai đ
     const report = normalizeReport(parseJson(response.text));
     return NextResponse.json({ success: true, report });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Lỗi không xác định.";
-    console.error("[D-CAREER] Career Discovery AI error:", message);
-    const overloaded = /429|503|UNAVAILABLE|RESOURCE_EXHAUSTED|overloaded|high demand/i.test(message);
+    const err = error as {
+      message?: string;
+      status?: number;
+      statusText?: string;
+      error?: unknown;
+      response?: {
+        status?: number;
+        statusText?: string;
+        data?: unknown;
+      };
+    };
+
+    // Ghi log chi tiết ở phía máy chủ để xác định đúng lỗi từ Gemini.
+    // Không trả API key hoặc dữ liệu nhạy cảm về trình duyệt.
+    console.error("[D-CAREER] Career Discovery AI error:", {
+      message: err?.message || "Lỗi không xác định.",
+      status: err?.status ?? err?.response?.status,
+      statusText: err?.statusText ?? err?.response?.statusText,
+      details: err?.error ?? err?.response?.data,
+    });
+
+    const message = err?.message || "Lỗi không xác định.";
+    const status = err?.status ?? err?.response?.status;
+    const overloaded =
+      status === 429 ||
+      status === 503 ||
+      /429|503|UNAVAILABLE|RESOURCE_EXHAUSTED|overloaded|high demand|quota/i.test(message);
+
     return NextResponse.json(
       {
         success: false,
