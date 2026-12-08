@@ -128,48 +128,43 @@ export default function Dashboard() {
       setJobCount(jobsResult.count || 0);
       setCandidateCount(candidatesResult.count || 0);
 
-      // 4. Chỉ Admin mới tải các khoản thu đã xác nhận.
-      // Doanh thu được nhập thủ công tại trang Quản lý tài chính.
-      if (currentProfile.role === "admin") {
-        const { data: revenueRows, error: revenueError } = await supabase
-          .from("finance_revenues")
-          .select("amount, payment_date")
-          .eq("status", "confirmed")
-          .order("payment_date", { ascending: false });
+      // 4. Tải tổng doanh thu đã xác nhận cho cả Admin và Nhân viên.
+      // Nhân viên chỉ xem số tổng; Admin vẫn xem được bảng chi tiết theo tháng.
+      const { data: revenueRows, error: revenueError } = await supabase
+        .from("finance_revenues")
+        .select("amount, payment_date")
+        .eq("status", "confirmed")
+        .order("payment_date", { ascending: false });
 
-        if (revenueError) {
-          throw new Error("Không tải được doanh thu: " + revenueError.message);
-        }
-
-        const grouped = new Map<string, { total: number; count: number }>();
-        (revenueRows || []).forEach((item) => {
-          if (!item.payment_date) return;
-          const monthKey = String(item.payment_date).slice(0, 7);
-          const current = grouped.get(monthKey) || { total: 0, count: 0 };
-          current.total += Number(item.amount || 0);
-          current.count += 1;
-          grouped.set(monthKey, current);
-        });
-
-        const monthlyRevenue = Array.from(grouped.entries())
-          .map(([month, value]) => ({ month, ...value }))
-          .sort((a, b) => b.month.localeCompare(a.month));
-
-        const now = new Date();
-        const currentMonth = `${now.getFullYear()}-${String(
-          now.getMonth() + 1
-        ).padStart(2, "0")}`;
-        const revenue =
-          monthlyRevenue.find((item) => item.month === currentMonth)?.total || 0;
-        const totalRevenue = monthlyRevenue.reduce(
-          (sum, item) => sum + item.total,
-          0
-        );
-
-        setFinance({ revenue, monthlyRevenue, totalRevenue });
-      } else {
-        setFinance({ revenue: 0, monthlyRevenue: [], totalRevenue: 0 });
+      if (revenueError) {
+        throw new Error("Không tải được doanh thu: " + revenueError.message);
       }
+
+      const grouped = new Map<string, { total: number; count: number }>();
+      (revenueRows || []).forEach((item) => {
+        if (!item.payment_date) return;
+        const monthKey = String(item.payment_date).slice(0, 7);
+        const current = grouped.get(monthKey) || { total: 0, count: 0 };
+        current.total += Number(item.amount || 0);
+        current.count += 1;
+        grouped.set(monthKey, current);
+      });
+
+      const monthlyRevenue = Array.from(grouped.entries())
+        .map(([month, value]) => ({ month, ...value }))
+        .sort((a, b) => b.month.localeCompare(a.month));
+
+      // Cộng trực tiếp toàn bộ giao dịch đã xác nhận, không phụ thuộc tháng.
+      const totalRevenue = (revenueRows || []).reduce(
+        (sum, item) => sum + Number(item.amount || 0),
+        0
+      );
+
+      setFinance({
+        revenue: totalRevenue,
+        monthlyRevenue,
+        totalRevenue,
+      });
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -551,10 +546,9 @@ export default function Dashboard() {
             </div>
           </section>
 
-          {/* FINANCE OVERVIEW - ADMIN ONLY */}
-          {isAdmin && (
-            <section className="space-y-5">
-              <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+          {/* FINANCE OVERVIEW - ADMIN AND STAFF */}
+          <section className="space-y-5">
+            <div className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-wider text-blue-600">
@@ -564,30 +558,33 @@ export default function Dashboard() {
                       Tổng quan tài chính
                     </h2>
                     <p className="mt-1 text-sm text-slate-400">
-                      Tổng thu nhập đã ghi nhận trong tháng hiện tại.
+                      Tổng doanh thu đã ghi nhận của toàn hệ thống.
                     </p>
                   </div>
-                  <Link
-                    href="/admin/finance"
-                    className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-blue-50 hover:text-blue-700"
-                  >
-                    Chi tiết tài chính →
-                  </Link>
+                  {isAdmin && (
+                    <Link
+                      href="/admin/finance"
+                      className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600 transition hover:bg-blue-50 hover:text-blue-700"
+                    >
+                      Chi tiết tài chính →
+                    </Link>
+                  )}
                 </div>
                 <div className="rounded-xl bg-blue-50 p-5 sm:p-6">
                   <p className="text-sm font-semibold text-slate-600">
-                    Tổng thu nhập tháng hiện tại
+                    Tổng doanh thu toàn hệ thống
                   </p>
                   <p className="mt-3 text-3xl font-black text-blue-700 sm:text-4xl">
                     {loading ? "..." : money(finance.revenue)}
                   </p>
                   <p className="mt-2 text-xs text-slate-500">
-                    Chỉ tính các khoản thu đã xác nhận.
+                    Tổng hợp tất cả khoản thu đã xác nhận từ trước đến nay.
                   </p>
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
+              {isAdmin && (
+                <div className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
                 <div className="border-b border-slate-100 p-5 sm:p-6">
                   <h3 className="font-extrabold text-slate-900">
                     Tổng doanh thu các tháng
@@ -659,9 +656,9 @@ export default function Dashboard() {
                     </table>
                   </div>
                 )}
-              </div>
-            </section>
-          )}
+                </div>
+              )}
+          </section>
 
           <footer className="mt-8 text-center text-xs text-slate-400">
             D-CAREER Business Management System © 2026
