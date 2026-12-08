@@ -78,6 +78,17 @@ export default function CareerDiscoveryPage() {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [step, setStep] = useState(0);
   const [showResult, setShowResult] = useState(false);
+  const [aiReport, setAiReport] = useState<null | {
+    profileSummary: string;
+    strengths: string[];
+    suitableFields: { name: string; reason: string }[];
+    careerIdeas: { title: string; reason: string }[];
+    developmentAreas: string[];
+    roadmap: { stage: string; actions: string[] }[];
+    note: string;
+  }>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
   const [name, setName] = useState("");
   const [education, setEducation] = useState("THPT");
   const [goal, setGoal] = useState("Chọn ngành học phù hợp");
@@ -103,10 +114,52 @@ export default function CareerDiscoveryPage() {
     setAnswers((current) => ({ ...current, [step]: value }));
   }
 
+  async function generateReport() {
+    setAiLoading(true);
+    setAiError("");
+    setAiReport(null);
+    try {
+      const payload = {
+        name: name.trim() || null,
+        education,
+        goal,
+        scores,
+        topDimensions: ranked.slice(0, 3).map((key) => ({
+          key,
+          name: dimensions[key].name,
+          score: scores[key],
+          description: dimensions[key].description,
+          fields: dimensions[key].fields,
+        })),
+        answers: questions.map((question, index) => ({
+          question: question.text,
+          dimension: question.dimension,
+          score: answers[index],
+        })),
+      };
+      const response = await fetch("/api/ai/career-discovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success || !data.report) {
+        throw new Error(data.error || "Chưa thể tạo báo cáo AI. Vui lòng thử lại.");
+      }
+      setAiReport(data.report);
+    } catch (error) {
+      setAiError(error instanceof Error ? error.message : "Không thể kết nối AI.");
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
   function restart() {
     setAnswers({});
     setStep(0);
     setShowResult(false);
+    setAiReport(null);
+    setAiError("");
   }
 
   return (
@@ -186,7 +239,7 @@ export default function CareerDiscoveryPage() {
               {step < questions.length - 1 ? (
                 <button type="button" disabled={!answers[step]} onClick={() => setStep((s) => Math.min(questions.length - 1, s + 1))} className="rounded-xl bg-gradient-to-r from-sky-500 to-blue-700 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40">Câu tiếp theo →</button>
               ) : (
-                <button type="button" disabled={Object.keys(answers).length !== questions.length} onClick={() => setShowResult(true)} className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40">Xem kết quả của tôi ✦</button>
+                <button type="button" disabled={Object.keys(answers).length !== questions.length} onClick={() => { setShowResult(true); void generateReport(); }} className="rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-200 transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-40">Xem kết quả của tôi ✦</button>
               )}
             </div>
           </div>
@@ -196,6 +249,24 @@ export default function CareerDiscoveryPage() {
               <p className="text-sm font-bold uppercase tracking-widest text-cyan-300">Báo cáo khám phá nghề nghiệp</p>
               <h2 className="mt-3 text-3xl font-black md:text-4xl">{name.trim() ? `${name.trim()}, đây là` : "Đây là"} xu hướng nổi bật của bạn</h2>
               <p className="mt-3 max-w-2xl leading-7 text-blue-100">Dựa trên câu trả lời tự đánh giá của bạn với mục tiêu: {goal.toLocaleLowerCase("vi")}.</p>
+              <div className="mt-5 rounded-2xl border border-cyan-200/20 bg-white/10 p-4">
+                {aiLoading ? (
+                  <div className="flex items-center gap-3 text-blue-100">
+                    <span className="h-5 w-5 animate-spin rounded-full border-2 border-cyan-200 border-t-transparent" />
+                    AI đang phân tích điểm số và xây dựng báo cáo cá nhân hóa...
+                  </div>
+                ) : aiError ? (
+                  <div className="space-y-3">
+                    <p className="text-sm leading-6 text-amber-100">{aiError}</p>
+                    <button type="button" onClick={() => void generateReport()} className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-blue-900">Thử tạo báo cáo lại</button>
+                  </div>
+                ) : aiReport ? (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-cyan-200">AI Career Insight</p>
+                    <p className="mt-2 leading-7 text-white">{aiReport.profileSummary}</p>
+                  </div>
+                ) : null}
+              </div>
               <div className="mt-7 grid gap-3 sm:grid-cols-3">
                 {ranked.slice(0, 3).map((key, index) => (
                   <div key={key} className="rounded-2xl border border-white/15 bg-white/10 p-4">
@@ -206,6 +277,33 @@ export default function CareerDiscoveryPage() {
                 ))}
               </div>
             </div>
+
+            {aiReport && (
+              <>
+                <div className="grid gap-6 md:grid-cols-2">
+                  <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+                    <h3 className="text-xl font-extrabold text-slate-900">Thế mạnh có thể phát triển</h3>
+                    <ul className="mt-4 space-y-3">{aiReport.strengths.map((item, index) => <li key={index} className="flex gap-3 text-sm leading-6 text-slate-600"><span className="font-black text-emerald-600">✓</span>{item}</li>)}</ul>
+                  </div>
+                  <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+                    <h3 className="text-xl font-extrabold text-slate-900">Kỹ năng nên bồi dưỡng</h3>
+                    <ul className="mt-4 space-y-3">{aiReport.developmentAreas.map((item, index) => <li key={index} className="flex gap-3 text-sm leading-6 text-slate-600"><span className="font-black text-amber-600">↗</span>{item}</li>)}</ul>
+                  </div>
+                </div>
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+                  <h3 className="text-xl font-extrabold text-slate-900">Nhóm ngành AI đề xuất</h3>
+                  <div className="mt-4 grid gap-4 md:grid-cols-2">{aiReport.suitableFields.map((item, index) => <div key={index} className="rounded-2xl bg-sky-50 p-4"><p className="font-extrabold text-blue-950">{item.name}</p><p className="mt-2 text-sm leading-6 text-slate-600">{item.reason}</p></div>)}</div>
+                </div>
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+                  <h3 className="text-xl font-extrabold text-slate-900">Nghề nghiệp có thể tìm hiểu</h3>
+                  <div className="mt-4 grid gap-4 md:grid-cols-2">{aiReport.careerIdeas.map((item, index) => <div key={index} className="rounded-2xl border border-slate-200 p-4"><p className="font-extrabold text-slate-800">{item.title}</p><p className="mt-2 text-sm leading-6 text-slate-600">{item.reason}</p></div>)}</div>
+                </div>
+                <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+                  <h3 className="text-xl font-extrabold text-slate-900">Lộ trình phát triển gợi ý</h3>
+                  <div className="mt-5 grid gap-4 md:grid-cols-3">{aiReport.roadmap.map((item, index) => <div key={index} className="rounded-2xl bg-indigo-50 p-4"><p className="font-extrabold text-indigo-950">{item.stage}</p><ul className="mt-3 space-y-2">{item.actions.map((action, actionIndex) => <li key={actionIndex} className="text-sm leading-6 text-slate-600">• {action}</li>)}</ul></div>)}</div>
+                </div>
+              </>
+            )}
 
             <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
               <h3 className="text-xl font-extrabold text-slate-900">Bản đồ xu hướng của bạn</h3>
