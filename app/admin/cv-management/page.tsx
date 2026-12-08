@@ -417,12 +417,12 @@ export default function CVManagementPage() {
       <aside className="hidden w-64 shrink-0 border-r border-sky-100 bg-white p-5 shadow-sm md:flex md:flex-col">
         <a href="/" className="mb-10 flex items-center gap-3">
           <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-xl font-black text-white shadow-lg shadow-sky-200">
-            C
+            D
           </div>
 
           <div>
             <span className="text-2xl font-black tracking-tight text-sky-700">
-              CVISION
+              D-CAREER
             </span>
 
             <p className="text-[9px] font-bold tracking-[0.2em] text-sky-500">
@@ -470,7 +470,7 @@ export default function CVManagementPage() {
 
         <div className="mt-auto rounded-2xl border border-sky-100 bg-gradient-to-br from-sky-50 to-blue-100 p-4">
           <p className="font-extrabold text-sky-800">
-            CVISION Workspace
+            D-CAREER Workspace
           </p>
 
           <p className="mt-2 text-xs leading-5 text-sky-700">
@@ -771,7 +771,7 @@ export default function CVManagementPage() {
         </section>
 
         <footer className="mt-8 pb-4 text-center text-xs text-slate-400">
-          CVISION Internal Management System © 2026
+          D-CAREER Internal Management System © 2026
         </footer>
       </main>
     </div>

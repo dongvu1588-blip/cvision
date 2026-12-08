@@ -48,12 +48,12 @@ export default function PrivacyPolicyPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Link href="/" className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-2xl font-black text-white shadow-lg">
-              C
+              D
             </span>
 
             <span>
               <span className="block text-lg font-black tracking-tight text-slate-800">
-                CVISION
+                D-CAREER
               </span>
               <span className="text-[10px] font-bold tracking-[0.2em] text-sky-600">
                 CAREER CONNECTION
@@ -77,7 +77,7 @@ export default function PrivacyPolicyPage() {
 
         <div className="relative mx-auto max-w-4xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-sky-100">
-            CVISION / LEGAL
+            D-CAREER / LEGAL
           </p>
 
           <h1 className="mt-5 text-3xl font-black tracking-tight md:text-5xl">
@@ -85,7 +85,7 @@ export default function PrivacyPolicyPage() {
           </h1>
 
           <p className="mt-5 max-w-2xl text-sm leading-8 text-blue-100 md:text-base">
-            CVISION tôn trọng quyền riêng tư và cam kết xử lý thông tin cá nhân
+            D-CAREER tôn trọng quyền riêng tư và cam kết xử lý thông tin cá nhân
             một cách minh bạch, có trách nhiệm và phù hợp với mục đích sử dụng.
           </p>
 
@@ -129,7 +129,7 @@ export default function PrivacyPolicyPage() {
           <div className="border-b border-slate-100 py-7">
             <div className="rounded-xl border border-sky-100 bg-sky-50 p-5 text-sm leading-7 text-slate-700">
               <strong>Lưu ý:</strong> Chính sách này áp dụng cho website
-              CVISION và các chức năng quản lý tuyển dụng liên quan. Người dùng
+              D-CAREER và các chức năng quản lý tuyển dụng liên quan. Người dùng
               cần được thông báo về hoạt động xử lý dữ liệu cá nhân trước khi
               cung cấp thông tin.
             </div>
@@ -137,13 +137,13 @@ export default function PrivacyPolicyPage() {
 
           <PolicySection id="gioi-thieu" title="1. Giới thiệu">
             <p>
-              CVISION là dự án nền tảng hỗ trợ quản lý tuyển dụng, hồ sơ ứng
+              D-CAREER là dự án nền tảng hỗ trợ quản lý tuyển dụng, hồ sơ ứng
               viên và kết nối doanh nghiệp. Chính sách này giải thích cách
-              CVISION thu thập, sử dụng, lưu trữ, chia sẻ và bảo vệ dữ liệu
+              D-CAREER thu thập, sử dụng, lưu trữ, chia sẻ và bảo vệ dữ liệu
               cá nhân của người sử dụng.
             </p>
             <p>
-              <strong>Đơn vị vận hành:</strong> Dự án CVision, hiện được vận
+              <strong>Đơn vị vận hành:</strong> Dự án D-CAREER, hiện được vận
               hành dưới hình thức dự án cá nhân, chưa công bố pháp nhân doanh
               nghiệp.
             </p>
@@ -160,7 +160,7 @@ export default function PrivacyPolicyPage() {
             title="2. Dữ liệu cá nhân được thu thập"
           >
             <p>
-              CVISION có thể xử lý các nhóm dữ liệu sau, tùy thuộc vào chức
+              D-CAREER có thể xử lý các nhóm dữ liệu sau, tùy thuộc vào chức
               năng mà người dùng sử dụng:
             </p>
 
@@ -193,7 +193,7 @@ export default function PrivacyPolicyPage() {
             </p>
 
             <p>
-              CVISION không chủ động yêu cầu người dùng cung cấp dữ liệu nhạy
+              D-CAREER không chủ động yêu cầu người dùng cung cấp dữ liệu nhạy
               cảm nếu dữ liệu đó không cần thiết cho mục đích sử dụng.
             </p>
           </PolicySection>
@@ -212,7 +212,7 @@ export default function PrivacyPolicyPage() {
               <li>Thực hiện yêu cầu của người dùng và nghĩa vụ pháp lý liên quan.</li>
             </ul>
             <p>
-              CVISION không sử dụng dữ liệu cá nhân cho mục đích không tương
+              D-CAREER không sử dụng dữ liệu cá nhân cho mục đích không tương
               thích với mục đích đã thông báo hoặc chưa có cơ sở xử lý phù hợp.
             </p>
           </PolicySection>
@@ -222,13 +222,13 @@ export default function PrivacyPolicyPage() {
             title="4. Cơ sở xử lý dữ liệu"
           >
             <p>
-              CVISION xử lý dữ liệu trên cơ sở phù hợp với quy định pháp luật,
+              D-CAREER xử lý dữ liệu trên cơ sở phù hợp với quy định pháp luật,
               bao gồm sự đồng ý hợp lệ của chủ thể dữ liệu khi pháp luật yêu
               cầu, việc thực hiện yêu cầu hoặc thỏa thuận với người dùng và
               các căn cứ xử lý hợp pháp khác nếu có.
             </p>
             <p>
-              Khi cần sự đồng ý, CVISION sẽ cung cấp thông tin về loại dữ liệu,
+              Khi cần sự đồng ý, D-CAREER sẽ cung cấp thông tin về loại dữ liệu,
               mục đích xử lý, bên xử lý và quyền, nghĩa vụ liên quan. Sự đồng ý
               đối với các mục đích khác nhau cần được thể hiện rõ ràng và có
               thể kiểm chứng.
@@ -244,7 +244,7 @@ export default function PrivacyPolicyPage() {
             title="5. Chia sẻ và bên xử lý dữ liệu"
           >
             <p>
-              CVISION không mua bán dữ liệu cá nhân. Dữ liệu chỉ được chia sẻ
+              D-CAREER không mua bán dữ liệu cá nhân. Dữ liệu chỉ được chia sẻ
               trong phạm vi cần thiết, phù hợp với mục đích đã thông báo và
               căn cứ xử lý hợp pháp.
             </p>
@@ -286,12 +286,12 @@ export default function PrivacyPolicyPage() {
             title="6. Lưu trữ và xóa dữ liệu"
           >
             <p>
-              CVISION lưu trữ dữ liệu trong khoảng thời gian cần thiết cho
+              D-CAREER lưu trữ dữ liệu trong khoảng thời gian cần thiết cho
               mục đích đã thông báo, theo thỏa thuận với chủ thể dữ liệu và
               thời hạn pháp luật yêu cầu nếu có.
             </p>
             <p>
-              Đối với hồ sơ ứng viên không được tuyển dụng, CVISION sẽ thực
+              Đối với hồ sơ ứng viên không được tuyển dụng, D-CAREER sẽ thực
               hiện việc xóa hoặc hủy dữ liệu theo quy định pháp luật, trừ
               trường hợp có thỏa thuận khác hợp lệ hoặc có căn cứ lưu trữ
               theo pháp luật.
@@ -308,7 +308,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <p>
               Thời hạn lưu trữ cụ thể và quy trình xóa hồ sơ sẽ được công bố
-              rõ hơn trong Chính sách lưu trữ và xóa CV của CVISION.
+              rõ hơn trong Chính sách lưu trữ và xóa CV của D-CAREER.
             </p>
           </PolicySection>
 
@@ -329,7 +329,7 @@ export default function PrivacyPolicyPage() {
             </ul>
             <p>
               Để thực hiện quyền của mình, người dùng có thể gửi yêu cầu đến
-              dongvu1588@gmail.com. CVISION có thể yêu cầu thông tin hợp lý
+              dongvu1588@gmail.com. D-CAREER có thể yêu cầu thông tin hợp lý
               để xác minh danh tính và phạm vi yêu cầu trước khi xử lý.
             </p>
             <p>
@@ -343,7 +343,7 @@ export default function PrivacyPolicyPage() {
             title="8. Bảo mật dữ liệu"
           >
             <p>
-              CVISION hướng tới áp dụng các biện pháp kỹ thuật và tổ chức phù
+              D-CAREER hướng tới áp dụng các biện pháp kỹ thuật và tổ chức phù
               hợp với quy mô, tính chất dữ liệu và rủi ro xử lý, có thể bao gồm:
             </p>
             <ul className="list-disc space-y-2 pl-6">
@@ -355,7 +355,7 @@ export default function PrivacyPolicyPage() {
             </ul>
             <p>
               Không có hệ thống nào có thể bảo đảm an toàn tuyệt đối. Khi phát
-              hiện sự cố liên quan đến dữ liệu cá nhân, CVISION sẽ xem xét và
+              hiện sự cố liên quan đến dữ liệu cá nhân, D-CAREER sẽ xem xét và
               thực hiện các biện pháp xử lý, thông báo theo quy định pháp luật
               áp dụng.
             </p>
@@ -382,13 +382,13 @@ export default function PrivacyPolicyPage() {
             title="10. Thay đổi chính sách"
           >
             <p>
-              CVISION có thể cập nhật chính sách khi chức năng, nhà cung cấp
+              D-CAREER có thể cập nhật chính sách khi chức năng, nhà cung cấp
               hoặc quy định pháp luật thay đổi.
             </p>
             <p>
               Phiên bản mới sẽ được đăng tải trên trang này kèm ngày cập nhật.
               Nếu thay đổi ảnh hưởng đáng kể đến mục đích hoặc cách thức xử lý
-              dữ liệu, CVISION sẽ thực hiện việc thông báo và xin ý kiến đồng
+              dữ liệu, D-CAREER sẽ thực hiện việc thông báo và xin ý kiến đồng
               ý khi pháp luật yêu cầu.
             </p>
           </PolicySection>
@@ -404,9 +404,9 @@ export default function PrivacyPolicyPage() {
 
             <div className="rounded-2xl border border-sky-100 bg-sky-50 p-5">
               <p className="text-lg font-black text-slate-800">
-                CVISION
+                D-CAREER
               </p>
-              <p>Đơn vị vận hành: Dự án CVision</p>
+              <p>Đơn vị vận hành: Dự án D-CAREER</p>
               <p>
                 Website:{" "}
                 <a
@@ -430,7 +430,7 @@ export default function PrivacyPolicyPage() {
 
           <div className="py-8 text-center">
             <p className="text-xs leading-6 text-slate-400">
-              CVISION · CAREER CONNECTION
+              D-CAREER · CAREER CONNECTION
               <br />
               Chính sách bảo mật phiên bản 1.0 · Cập nhật 25/11/2026
             </p>
@@ -441,10 +441,10 @@ export default function PrivacyPolicyPage() {
       {/* FOOTER */}
       <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center">
         <p className="text-sm font-bold text-slate-700">
-          CVISION – CAREER CONNECTION
+          D-CAREER – CAREER CONNECTION
         </p>
         <p className="mt-2 text-xs text-slate-400">
-          © 2026 CVISION. Kết nối nhân tài và doanh nghiệp.
+          © 2026 D-CAREER. Kết nối nhân tài và doanh nghiệp.
         </p>
         <div className="mt-3 flex justify-center gap-5 text-xs font-medium text-sky-700">
           <Link href="/privacy-policy" className="hover:underline">

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -22,7 +21,12 @@ export default function ResetPasswordPage() {
 
       if (!mounted) return;
 
-      setValidSession(!error && !!data.session);
+      if (!error && data.session) {
+        setValidSession(true);
+      } else {
+        setValidSession(false);
+      }
+
       setChecking(false);
     }
 

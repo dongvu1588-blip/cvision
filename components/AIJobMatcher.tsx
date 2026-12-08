@@ -134,7 +134,7 @@ export default function AIJobMatcher() {
     }
 
     if (!consent) {
-      setError("Vui lòng xác nhận đồng ý gửi CV cho CVISION để được phân tích và tư vấn việc làm.");
+      setError("Vui lòng xác nhận đồng ý gửi CV cho D-CAREER để được phân tích và tư vấn việc làm.");
       return;
     }
 
@@ -210,7 +210,7 @@ export default function AIJobMatcher() {
 
       setMatches(recommendations);
 
-      // BƯỚC 3: Gửi CV và thông tin ứng viên về hệ thống quản trị CVISION.
+      // BƯỚC 3: Gửi CV và thông tin ứng viên về hệ thống quản trị D-CAREER.
       setSubmitting(true);
       const submitForm = new FormData();
       submitForm.append("file", file);
@@ -227,7 +227,7 @@ export default function AIJobMatcher() {
 
       if (!submitResponse.ok || !submitResult.success) {
         throw new Error(
-          submitResult.error || "AI đã phân tích nhưng chưa gửi được CV về CVISION."
+          submitResult.error || "AI đã phân tích nhưng chưa gửi được CV về D-CAREER."
         );
       }
 
@@ -260,7 +260,7 @@ export default function AIJobMatcher() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span className="inline-flex rounded-full bg-violet-50 px-3 py-1 text-xs font-bold text-violet-700">
-            CVISION AI
+            D-CAREER AI
           </span>
 
           <h2 className="mt-2 text-xl font-extrabold text-slate-800">
@@ -344,11 +344,11 @@ export default function AIJobMatcher() {
           Tôi đã đọc và đồng ý với{" "}
           <a href="/privacy-policy" target="_blank" rel="noopener noreferrer"
             className="font-semibold text-violet-700 underline underline-offset-2 hover:text-violet-900">
-            Chính sách bảo mật CVISION
+            Chính sách bảo mật D-CAREER
           </a>
-          . Tôi đồng ý để CVISION đọc, phân tích và lưu CV cùng thông tin liên hệ
+          . Tôi đồng ý để D-CAREER đọc, phân tích và lưu CV cùng thông tin liên hệ
           của tôi nhằm tư vấn, giới thiệu việc làm và cho phép bộ phận tuyển dụng
-          CVISION liên hệ khi phù hợp.
+          D-CAREER liên hệ khi phù hợp.
         </span>
       </label>
 
@@ -361,7 +361,7 @@ export default function AIJobMatcher() {
       >
         {loading
           ? submitting
-            ? "⏳ Đang gửi CV về CVISION..."
+            ? "⏳ Đang gửi CV về D-CAREER..."
             : "⏳ AI đang đọc CV và tìm việc phù hợp..."
           : "✨ Phân tích CV và tìm việc bằng AI"}
       </button>
@@ -388,7 +388,7 @@ export default function AIJobMatcher() {
       {/* THÔNG BÁO ĐÃ GỬI CV */}
       {submitted && (
         <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-          <p className="font-bold">✓ CV của bạn đã được gửi về CVISION thành công.</p>
+          <p className="font-bold">✓ CV của bạn đã được gửi về D-CAREER thành công.</p>
           <p className="mt-1">
             Bộ phận tuyển dụng sẽ kiểm tra hồ sơ và liên hệ nếu có vị trí phù hợp.
           </p>
@@ -617,9 +617,9 @@ export default function AIJobMatcher() {
 
       <p className="mt-5 text-xs leading-5 text-slate-400">
         Kết quả do AI phân tích dựa trên nội dung CV và các tin tuyển dụng
-        đang mở trong CVISION. Đây là gợi ý tham khảo; nhân viên tuyển dụng
+        đang mở trong D-CAREER. Đây là gợi ý tham khảo; nhân viên tuyển dụng
         cần kiểm tra hồ sơ và yêu cầu công việc trước khi liên hệ ứng viên.
-        CV và thông tin do bạn cung cấp sẽ được chuyển về bộ phận tuyển dụng CVISION.
+        CV và thông tin do bạn cung cấp sẽ được chuyển về bộ phận tuyển dụng D-CAREER.
       </p>
     </section>
   );

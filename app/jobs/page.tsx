@@ -163,11 +163,11 @@ export default function PublicJobsPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <a href="/" className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-blue-600 text-xl font-black text-white shadow-lg shadow-sky-200">
-              C
+              D
             </div>
             <div>
               <span className="text-2xl font-black tracking-tight text-sky-700">
-                CVISION
+                D-CAREER
               </span>
               <p className="text-[10px] font-semibold tracking-[0.2em] text-sky-500">
                 CAREER CONNECTION
@@ -197,7 +197,7 @@ export default function PublicJobsPage() {
 
         <div className="relative mx-auto max-w-3xl">
           <span className="inline-flex rounded-full border border-white/30 bg-white/15 px-5 py-2 text-xs font-bold uppercase tracking-[0.2em] text-sky-50 backdrop-blur">
-            CVISION Careers
+            D-CAREER Careers
           </span>
 
           <h1 className="mt-6 text-3xl font-black leading-tight md:text-5xl">
@@ -209,7 +209,7 @@ export default function PublicJobsPage() {
 
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-blue-50 md:text-base">
             Kết nối với doanh nghiệp, khám phá cơ hội việc làm và phát triển
-            con đường sự nghiệp cùng CVISION.
+            con đường sự nghiệp cùng D-CAREER.
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-3 text-sm font-semibold">
@@ -457,7 +457,7 @@ export default function PublicJobsPage() {
                     Gửi hồ sơ thành công!
                   </h4>
                   <p className="mt-2 text-sm leading-6 text-sky-700">
-                    CVISION đã tiếp nhận hồ sơ ứng tuyển của bạn. Chúng tôi sẽ
+                    D-CAREER đã tiếp nhận hồ sơ ứng tuyển của bạn. Chúng tôi sẽ
                     liên hệ khi có thông tin phù hợp.
                   </p>
                   <button
@@ -543,7 +543,7 @@ export default function PublicJobsPage() {
                   </button>
 
                   <p className="text-xs leading-5 text-slate-400">
-                    Khi gửi hồ sơ, bạn đồng ý để CVISION sử dụng thông tin
+                    Khi gửi hồ sơ, bạn đồng ý để D-CAREER sử dụng thông tin
                     liên hệ và CV nhằm xử lý yêu cầu ứng tuyển này.
                   </p>
                 </form>
@@ -555,7 +555,7 @@ export default function PublicJobsPage() {
 
       {/* FOOTER */}
       <footer className="border-t border-sky-100 bg-white px-5 py-8 text-center">
-        <p className="font-extrabold tracking-wide text-sky-700">CVISION</p>
+        <p className="font-extrabold tracking-wide text-sky-700">D-CAREER</p>
         <p className="mt-2 text-sm text-slate-400">
           © 2026 – Kết nối nhân tài và doanh nghiệp.
         </p>

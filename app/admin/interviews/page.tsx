@@ -481,7 +481,7 @@ export default function InterviewsPage() {
             </h1>
 
             <p className="mt-2 text-sm text-slate-500">
-              Theo dõi và quản lý lịch phỏng vấn ứng viên CVISION.
+              Theo dõi và quản lý lịch phỏng vấn ứng viên D-CAREER.
             </p>
           </div>
 
@@ -1055,7 +1055,7 @@ export default function InterviewsPage() {
         )}
 
         <p className="mt-8 text-center text-xs text-slate-400">
-          CVISION Interview Management © 2026
+          D-CAREER Interview Management © 2026
         </p>
       </div>
     </main>

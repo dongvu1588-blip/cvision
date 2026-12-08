@@ -260,7 +260,7 @@ export default function AccountPage() {
       <div className="mx-auto max-w-3xl">
         <div className="mb-6">
           <p className="text-sm font-semibold text-sky-600">
-            CVISION WORKSPACE / TÀI KHOẢN
+            D-CAREER WORKSPACE / TÀI KHOẢN
           </p>
 
           <h1 className="mt-2 text-3xl font-black text-slate-800">

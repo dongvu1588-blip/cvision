@@ -204,11 +204,11 @@ export default function Dashboard() {
       <div className="fixed inset-x-0 top-0 z-40 flex h-[68px] items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm lg:hidden">
         <Link href="/" className="flex items-center gap-2">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-xl font-black text-white">
-            C
+            D
           </span>
 
           <span className="text-xl font-black text-slate-900">
-            CVISION
+            D-CAREER
           </span>
         </Link>
 
@@ -236,7 +236,7 @@ export default function Dashboard() {
             <div className="mb-8 flex items-center justify-between">
               <div>
                 <p className="text-2xl font-black text-slate-900">
-                  CVISION
+                  D-CAREER
                 </p>
 
                 <p className="mt-1 text-[10px] font-bold tracking-[0.2em] text-blue-600">
@@ -304,12 +304,12 @@ export default function Dashboard() {
 
           <Link href="/" className="mb-12 flex items-center gap-3 px-2">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-xl font-black text-white">
-              C
+              D
             </div>
 
             <div>
               <p className="text-2xl font-black tracking-tight">
-                CVISION
+                D-CAREER
               </p>
 
               <p className="mt-0.5 text-[9px] font-bold tracking-[0.22em] text-blue-600">
@@ -354,7 +354,7 @@ export default function Dashboard() {
             </div>
 
             <p className="font-bold text-slate-900">
-              CVISION Workspace
+              D-CAREER Workspace
             </p>
 
             <p className="mt-2 text-xs leading-5 text-slate-500">
@@ -407,7 +407,7 @@ export default function Dashboard() {
               </h1>
 
               <p className="mt-2 text-sm text-slate-500">
-                Tổng quan công việc, ứng viên và tình hình tài chính CVISION.
+                Tổng quan công việc, ứng viên và tình hình tài chính D-CAREER.
               </p>
             </div>
 
@@ -595,7 +595,7 @@ export default function Dashboard() {
           )}
 
           <footer className="mt-8 text-center text-xs text-slate-400">
-            CVISION Business Management System © 2026
+            D-CAREER Business Management System © 2026
           </footer>
         </main>
       </div>

@@ -43,11 +43,11 @@ export default function TermsPage() {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
           <Link href="/" className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-2xl font-black text-white shadow-lg">
-              C
+              D
             </span>
             <span>
               <span className="block text-lg font-black text-slate-800">
-                CVISION
+                D-CAREER
               </span>
               <span className="text-[10px] font-bold tracking-[0.2em] text-sky-600">
                 CAREER CONNECTION
@@ -70,14 +70,14 @@ export default function TermsPage() {
 
         <div className="relative mx-auto max-w-4xl">
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-sky-100">
-            CVISION / LEGAL
+            D-CAREER / LEGAL
           </p>
           <h1 className="mt-5 text-3xl font-black tracking-tight md:text-5xl">
             Điều khoản sử dụng
           </h1>
           <p className="mt-5 max-w-2xl text-sm leading-8 text-blue-100 md:text-base">
             Các điều khoản quy định quyền, trách nhiệm và nguyên tắc sử dụng
-            nền tảng CVISION dành cho ứng viên và nhân sự tuyển dụng.
+            nền tảng D-CAREER dành cho ứng viên và nhân sự tuyển dụng.
           </p>
           <div className="mt-7 flex flex-wrap gap-3 text-xs text-blue-100">
             <span className="rounded-full border border-white/20 bg-white/10 px-4 py-2">
@@ -113,26 +113,26 @@ export default function TermsPage() {
           <div className="border-b border-slate-100 py-7">
             <div className="rounded-xl border border-sky-100 bg-sky-50 p-5 text-sm leading-7 text-slate-700">
               <strong>Lưu ý:</strong> Đây là bản điều khoản sử dụng dành cho
-              nền tảng CVISION. Người dùng cần đọc và hiểu các quy định trước
+              nền tảng D-CAREER. Người dùng cần đọc và hiểu các quy định trước
               khi sử dụng dịch vụ.
             </div>
           </div>
 
           <TermsSection id="gioi-thieu" title="1. Giới thiệu">
             <p>
-              CVISION là dự án nền tảng hỗ trợ quản lý tuyển dụng, hồ sơ ứng
+              D-CAREER là dự án nền tảng hỗ trợ quản lý tuyển dụng, hồ sơ ứng
               viên và kết nối doanh nghiệp. Nền tảng cung cấp các công cụ hỗ
               trợ đăng tải thông tin tuyển dụng, quản lý ứng viên, xử lý CV
               và theo dõi quy trình tuyển dụng.
             </p>
-            <p><strong>Đơn vị vận hành:</strong> Dự án CVision.</p>
+            <p><strong>Đơn vị vận hành:</strong> Dự án D-CAREER.</p>
             <p><strong>Website:</strong> dongvu1588.id.vn</p>
             <p><strong>Email:</strong> dongvu1588@gmail.com</p>
           </TermsSection>
 
           <TermsSection id="chap-nhan" title="2. Chấp nhận điều khoản">
             <p>
-              Khi truy cập hoặc sử dụng các chức năng của CVISION, người dùng
+              Khi truy cập hoặc sử dụng các chức năng của D-CAREER, người dùng
               có trách nhiệm tìm hiểu và tuân thủ các điều khoản áp dụng.
             </p>
             <p>
@@ -147,7 +147,7 @@ export default function TermsPage() {
           </TermsSection>
 
           <TermsSection id="doi-tuong" title="3. Đối tượng sử dụng">
-            <p>CVISION hướng đến các nhóm người dùng sau:</p>
+            <p>D-CAREER hướng đến các nhóm người dùng sau:</p>
             <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong>Ứng viên:</strong> Người cung cấp hồ sơ, CV và thông
@@ -206,7 +206,7 @@ export default function TermsPage() {
           <TermsSection id="so-huu-tri-tue" title="7. Quyền sở hữu trí tuệ">
             <p>
               Giao diện, thiết kế, logo, tên thương hiệu, mã nguồn và các
-              thành phần do CVISION phát triển có thể thuộc quyền sở hữu
+              thành phần do D-CAREER phát triển có thể thuộc quyền sở hữu
               hoặc quyền sử dụng hợp pháp của chủ thể tương ứng.
             </p>
             <p>
@@ -217,7 +217,7 @@ export default function TermsPage() {
             <p>
               Đối với CV, hình ảnh và tài liệu do ứng viên cung cấp, quyền
               đối với nội dung đó vẫn thuộc về chủ thể có quyền tương ứng.
-              Việc cung cấp tài liệu cho CVISION không mặc nhiên chuyển
+              Việc cung cấp tài liệu cho D-CAREER không mặc nhiên chuyển
               quyền sở hữu tài liệu cho dự án.
             </p>
           </TermsSection>
@@ -229,18 +229,18 @@ export default function TermsPage() {
               <li>Phát tán mã độc, spam hoặc nội dung có mục đích gây hại.</li>
               <li>Thu thập hoặc sử dụng dữ liệu ứng viên trái phép.</li>
               <li>Giả mạo danh tính hoặc sử dụng tài khoản của người khác.</li>
-              <li>Sử dụng CVISION để thực hiện hành vi vi phạm pháp luật.</li>
+              <li>Sử dụng D-CAREER để thực hiện hành vi vi phạm pháp luật.</li>
             </ul>
           </TermsSection>
 
           <TermsSection id="trach-nhiem" title="9. Giới hạn trách nhiệm">
             <p>
-              CVISION cung cấp các công cụ hỗ trợ quản lý và kết nối tuyển
+              D-CAREER cung cấp các công cụ hỗ trợ quản lý và kết nối tuyển
               dụng. Các kết quả trích xuất CV, dịch thuật hoặc phân tích bằng
               AI chỉ mang tính chất hỗ trợ và cần được con người kiểm tra.
             </p>
             <p>
-              CVISION không bảo đảm ứng viên chắc chắn được tuyển dụng hoặc
+              D-CAREER không bảo đảm ứng viên chắc chắn được tuyển dụng hoặc
               doanh nghiệp chắc chắn tìm được ứng viên phù hợp.
             </p>
             <p>
@@ -249,13 +249,13 @@ export default function TermsPage() {
             </p>
             <p>
               Các quy định về trách nhiệm này không loại trừ những nghĩa vụ
-              mà pháp luật bắt buộc CVISION phải thực hiện.
+              mà pháp luật bắt buộc D-CAREER phải thực hiện.
             </p>
           </TermsSection>
 
           <TermsSection id="lien-he" title="10. Liên hệ và cập nhật">
             <p>
-              CVISION có thể cập nhật điều khoản khi chức năng nền tảng hoặc
+              D-CAREER có thể cập nhật điều khoản khi chức năng nền tảng hoặc
               quy định pháp luật thay đổi. Phiên bản mới sẽ được đăng tải
               trên trang này kèm ngày cập nhật.
             </p>
@@ -263,8 +263,8 @@ export default function TermsPage() {
               Nếu có thắc mắc hoặc cần hỗ trợ, vui lòng liên hệ:
             </p>
             <div className="rounded-2xl border border-sky-100 bg-sky-50 p-5">
-              <p className="text-lg font-black text-slate-800">CVISION</p>
-              <p>Đơn vị vận hành: Dự án CVision</p>
+              <p className="text-lg font-black text-slate-800">D-CAREER</p>
+              <p>Đơn vị vận hành: Dự án D-CAREER</p>
               <p>
                 Website:{" "}
                 <a href="https://dongvu1588.id.vn" className="font-semibold text-sky-700 hover:underline">
@@ -281,7 +281,7 @@ export default function TermsPage() {
           </TermsSection>
 
           <div className="py-8 text-center text-xs leading-6 text-slate-400">
-            CVISION · CAREER CONNECTION
+            D-CAREER · CAREER CONNECTION
             <br />
             Điều khoản sử dụng phiên bản 1.0 · Cập nhật 25/11/2026
           </div>
@@ -290,10 +290,10 @@ export default function TermsPage() {
 
       <footer className="border-t border-slate-200 bg-white px-5 py-8 text-center">
         <p className="text-sm font-bold text-slate-700">
-          CVISION – CAREER CONNECTION
+          D-CAREER – CAREER CONNECTION
         </p>
         <p className="mt-2 text-xs text-slate-400">
-          © 2026 CVISION. Kết nối nhân tài và doanh nghiệp.
+          © 2026 D-CAREER. Kết nối nhân tài và doanh nghiệp.
         </p>
         <div className="mt-3 flex justify-center gap-5 text-xs font-medium text-sky-700">
           <Link href="/privacy-policy" className="hover:underline">

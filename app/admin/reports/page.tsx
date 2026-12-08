@@ -220,7 +220,7 @@ export default function ReportsPage() {
 
   function exportCSV() {
     const rows: string[][] = [
-      ["BÁO CÁO TUYỂN DỤNG CVISION"],
+      ["BÁO CÁO TUYỂN DỤNG D-CAREER"],
       ["Từ ngày", startDate || "Tất cả", "Đến ngày", endDate || "Tất cả"],
       [],
       ["Chỉ tiêu", "Số lượng"],
@@ -255,7 +255,7 @@ export default function ReportsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "CVISION_Bao_cao_tuyen_dung.csv";
+    link.download = "D-CAREER_Bao_cao_tuyen_dung.csv";
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -269,7 +269,7 @@ export default function ReportsPage() {
       <div className="relative z-10 mx-auto max-w-7xl">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm text-slate-500">CVISION / Báo cáo</p>
+            <p className="text-sm text-slate-500">D-CAREER / Báo cáo</p>
             <h1 className="mt-2 text-3xl font-extrabold">Báo cáo tuyển dụng</h1>
             <p className="mt-2 text-sm text-slate-500">Tổng hợp kết quả và hiệu suất tuyển dụng theo thời gian.</p>
           </div>
@@ -369,7 +369,7 @@ export default function ReportsPage() {
           </div>
         </section>}
 
-        <p className="mt-8 text-center text-xs text-slate-400">CVISION Recruitment Reports © 2026</p>
+        <p className="mt-8 text-center text-xs text-slate-400">D-CAREER Recruitment Reports © 2026</p>
       </div>
     </div>
   );

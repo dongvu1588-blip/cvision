@@ -282,7 +282,7 @@ export default function FinancePage() {
         </nav>
 
         <div className="mt-auto rounded-2xl border border-blue-100 bg-blue-50 p-4">
-          <p className="font-extrabold text-slate-900">CVISION Workspace</p>
+          <p className="font-extrabold text-slate-900">D-CAREER Workspace</p>
           <p className="mt-2 text-xs leading-5 text-slate-500">
             Theo dõi tổng thu nhập theo từng tháng.
           </p>
