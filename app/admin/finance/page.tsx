@@ -65,8 +65,9 @@ const monthLabel = (value: string) => {
 
 const revenueTypeLabel = (type: string) => {
   if (type === "B2B") return "B2B";
+  if (type === "B2C") return "B2C";
   if (type === "RECRUITMENT_FEE") return "Phí tuyển dụng";
-  return "B2C";
+  return `Chưa phân loại (${type || "trống"})`;
 };
 
 const expenseCategories = [
@@ -129,23 +130,56 @@ export default function FinancePage() {
     setUserName(profile.full_name || user.email || "Thành viên D-CAREER");
     setIsAdmin(profile.role === "admin");
 
+    // Tải theo từng trang để không bị giới hạn mặc định 1.000 dòng của Supabase.
+    const pageSize = 500;
+
+    const fetchAllRevenues = async (): Promise<{ data: Revenue[]; error: string | null }> => {
+      const rows: Revenue[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("finance_revenues")
+          .select("*")
+          .order("payment_date", { ascending: false })
+          .range(from, from + pageSize - 1);
+
+        if (error) return { data: rows, error: error.message };
+
+        const page = (data || []) as Revenue[];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
+      return { data: rows, error: null };
+    };
+
+    const fetchAllExpenses = async (): Promise<{ data: Expense[]; error: string | null }> => {
+      const rows: Expense[] = [];
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("finance_expenses")
+          .select("*")
+          .order("expense_date", { ascending: false })
+          .range(from, from + pageSize - 1);
+
+        if (error) return { data: rows, error: error.message };
+
+        const page = (data || []) as Expense[];
+        rows.push(...page);
+        if (page.length < pageSize) break;
+      }
+      return { data: rows, error: null };
+    };
+
     const [revenueResult, expenseResult] = await Promise.all([
-      supabase
-        .from("finance_revenues")
-        .select("*")
-        .order("payment_date", { ascending: false }),
-      supabase
-        .from("finance_expenses")
-        .select("*")
-        .order("expense_date", { ascending: false }),
+      fetchAllRevenues(),
+      fetchAllExpenses(),
     ]);
 
     const messages: string[] = [];
-    if (revenueResult.error) messages.push(`Doanh thu: ${revenueResult.error.message}`);
-    if (expenseResult.error) messages.push(`Chi phí: ${expenseResult.error.message}`);
+    if (revenueResult.error) messages.push(`Doanh thu: ${revenueResult.error}`);
+    if (expenseResult.error) messages.push(`Chi phí: ${expenseResult.error}`);
 
-    if (!revenueResult.error) setRevenues((revenueResult.data || []) as Revenue[]);
-    if (!expenseResult.error) setExpenses((expenseResult.data || []) as Expense[]);
+    if (!revenueResult.error) setRevenues(revenueResult.data);
+    if (!expenseResult.error) setExpenses(expenseResult.data);
     if (messages.length) setError(messages.join(" · "));
     setLoading(false);
   }, [router]);
