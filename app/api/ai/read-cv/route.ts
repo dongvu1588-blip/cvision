@@ -412,7 +412,7 @@ export async function POST(request: NextRequest) {
       parseJson(result.text)
     );
 
-    console.log("[CVISION] CV extraction completed:", {
+    console.log("[D-CAREER] CV extraction completed:", {
       provider: result.provider,
       candidate: candidate.full_name,
       fileName: file.name,
@@ -431,7 +431,7 @@ export async function POST(request: NextRequest) {
           : "AI dự phòng đã đọc và dịch CV thành công.",
     });
   } catch (error) {
-    console.error("[CVISION] Read CV error:", error);
+    console.error("[D-CAREER] Read CV error:", error);
 
     const message =
       error instanceof Error ? error.message : String(error);

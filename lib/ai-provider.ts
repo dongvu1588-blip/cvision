@@ -131,7 +131,7 @@ async function callGeminiModel(
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     try {
       console.log(
-        `[CVISION] Gemini model=${model}, attempt=${attempt + 1}/${MAX_ATTEMPTS}`
+        `[D-CAREER] Gemini model=${model}, attempt=${attempt + 1}/${MAX_ATTEMPTS}`
       );
 
       const response = await ai.models.generateContent({
@@ -156,7 +156,7 @@ async function callGeminiModel(
 
       const details = errorInfo(error);
 
-      console.error("[CVISION] Gemini failed:", {
+      console.error("[D-CAREER] Gemini failed:", {
         model,
         attempt: attempt + 1,
         status: details.status,
@@ -190,12 +190,12 @@ async function callGeminiWithBackup(
       file
     );
 
-    console.log("[CVISION] Primary Gemini succeeded.");
+    console.log("[D-CAREER] Primary Gemini succeeded.");
 
     return result;
   } catch (primaryError) {
     console.warn(
-      "[CVISION] Primary Gemini unavailable. Switching to backup model.",
+      "[D-CAREER] Primary Gemini unavailable. Switching to backup model.",
       errorInfo(primaryError)
     );
   }
@@ -206,7 +206,7 @@ async function callGeminiWithBackup(
     file
   );
 
-  console.log("[CVISION] Backup Gemini succeeded.");
+  console.log("[D-CAREER] Backup Gemini succeeded.");
 
   return result;
 }
@@ -285,7 +285,7 @@ async function callOpenAI(
   }
 
   console.log(
-    "[CVISION] Switching to OpenAI fallback:",
+    "[D-CAREER] Switching to OpenAI fallback:",
     OPENAI_MODEL
   );
 
@@ -312,7 +312,7 @@ async function callOpenAI(
   } catch (error) {
     const details = errorInfo(error);
 
-    console.error("[CVISION] OpenAI fallback failed:", {
+    console.error("[D-CAREER] OpenAI fallback failed:", {
       status: details.status,
       message: details.message,
     });
@@ -349,7 +349,7 @@ async function generateWithFallback(
       geminiError = error;
 
       console.warn(
-        "[CVISION] Both Gemini models failed. Activating OpenAI fallback.",
+        "[D-CAREER] Both Gemini models failed. Activating OpenAI fallback.",
         errorInfo(error)
       );
     }
@@ -378,7 +378,7 @@ async function generateWithFallback(
       throw error;
     }
 
-    console.error("[CVISION] OpenAI fallback failed:", error);
+    console.error("[D-CAREER] OpenAI fallback failed:", error);
 
     throw new Error("ALL_AI_PROVIDERS_FAILED");
   }

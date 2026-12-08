@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
     const response = await ai.models.generateContent({
       model: "gemini-3.5-flash-lite",
       contents: `
-Bạn là chuyên gia kiểm tra dữ liệu ứng viên của hệ thống CVISION.
+Bạn là chuyên gia kiểm tra dữ liệu ứng viên của hệ thống D-CAREER.
 
 NHIỆM VỤ:
 So sánh hồ sơ ứng viên mới với danh sách hồ sơ đã tồn tại.

@@ -1,3 +1,4 @@
+
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
@@ -13,6 +14,7 @@ function getClients() {
   const publicClient = createClient(url, anon, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+
   const adminClient = createClient(url, service, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -23,6 +25,7 @@ function getClients() {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
+
     const fullName = String(body.fullName ?? "").trim().slice(0, 200);
     const email = String(body.email ?? "").trim().toLowerCase();
     const password = String(body.password ?? "");
@@ -35,7 +38,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json({ error: "Email không hợp lệ." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Email không hợp lệ." },
+        { status: 400 }
+      );
     }
 
     const { publicClient, adminClient } = getClients();
@@ -43,11 +49,16 @@ export async function POST(request: NextRequest) {
     const { data, error } = await publicClient.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName } },
+      options: {
+        data: { full_name: fullName },
+      },
     });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return NextResponse.json(
+        { error: error.message },
+        { status: 400 }
+      );
     }
 
     if (!data.user) {
@@ -57,18 +68,51 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create the candidate profile with a server-controlled role.
-    // Never accept a role value from the browser.
-    const { error: profileError } = await adminClient.from("profiles").upsert(
-      { id: data.user.id, full_name: fullName, role: "candidate" },
-      { onConflict: "id" }
-    );
+    // Phát hiện trường hợp email đã tồn tại.
+    if (data.user.identities?.length === 0) {
+      return NextResponse.json(
+        { error: "Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác." },
+        { status: 409 }
+      );
+    }
+
+    // Xác minh User thực sự tồn tại trong Supabase Auth.
+    const { data: authUser, error: authError } =
+      await adminClient.auth.admin.getUserById(data.user.id);
+
+    if (authError || !authUser.user) {
+      return NextResponse.json(
+        { error: "Không tìm thấy tài khoản trong hệ thống xác thực. Vui lòng thử lại." },
+        { status: 500 }
+      );
+    }
+
+    // Tạo hồ sơ ứng viên bằng đúng ID từ Auth.
+    const { error: profileError } = await adminClient
+      .from("profiles")
+      .upsert(
+        {
+          id: authUser.user.id,
+          full_name: fullName,
+          role: "candidate",
+        },
+        { onConflict: "id" }
+      );
 
     if (profileError) {
-      // Roll back the newly-created Auth user if profile creation failed.
-      await adminClient.auth.admin.deleteUser(data.user.id);
+      console.error("Candidate profile creation failed:", {
+        code: profileError.code,
+        message: profileError.message,
+        details: profileError.details,
+        hint: profileError.hint,
+      });
+
       return NextResponse.json(
-        { error: `Không tạo được hồ sơ tài khoản: ${profileError.message}` },
+        {
+          error: `Không tạo được hồ sơ tài khoản: ${profileError.message}`,
+          code: profileError.code,
+          details: profileError.details,
+        },
         { status: 500 }
       );
     }
@@ -80,10 +124,16 @@ export async function POST(request: NextRequest) {
         ? "Đăng ký thành công. Bạn có thể đăng nhập."
         : "Đăng ký thành công. Vui lòng kiểm tra email để xác nhận tài khoản.",
     });
+
   } catch (error) {
     console.error("Candidate registration error:", error);
+
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Có lỗi máy chủ." },
+      {
+        error: error instanceof Error
+          ? error.message
+          : "Có lỗi máy chủ.",
+      },
       { status: 500 }
     );
   }

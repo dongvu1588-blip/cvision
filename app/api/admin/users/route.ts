@@ -299,7 +299,7 @@ export async function PATCH(request: NextRequest) {
     }
 
     console.log(
-      "[CVISION] Admin changed recruiter password:",
+      "[D-CAREER] Admin changed recruiter password:",
       userId
     );
 

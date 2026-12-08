@@ -16,12 +16,31 @@ type StaffUser = {
   role: string | null;
 };
 
+type Customer = {
+  id: string;
+  full_name: string | null;
+  role: string;
+  email: string;
+  membership: {
+    id: string;
+    plan: string;
+    billing_cycle: string;
+    status: string;
+    start_at: string;
+    end_at: string | null;
+  } | null;
+};
+
 export default function AdminUsersPage() {
   const router = useRouter();
 
   const [users, setUsers] = useState<StaffUser[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+
   const [loading, setLoading] = useState(true);
+  const [loadingCustomers, setLoadingCustomers] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [assigning, setAssigning] = useState(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -31,13 +50,18 @@ export default function AdminUsersPage() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("recruiter");
 
-  // Trạng thái đổi mật khẩu
   const [selectedUser, setSelectedUser] =
     useState<StaffUser | null>(null);
-
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
+
+  // Trạng thái cấp gói
+  const [searchCustomer, setSearchCustomer] = useState("");
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<Customer | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState("student");
+  const [billingCycle, setBillingCycle] = useState("monthly");
 
   const getToken = useCallback(async () => {
     const { data, error: sessionError } =
@@ -53,45 +77,74 @@ export default function AdminUsersPage() {
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
-    setError("");
 
     try {
       const token = await getToken();
-
       if (!token) return;
 
       const response = await fetch("/api/admin/users", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",
       });
 
       const result = await response.json();
 
       if (!response.ok) {
-        setError(
-          result.error || "Không tải được danh sách nhân viên."
-        );
-        setUsers([]);
-      } else {
-        setUsers(result.users || []);
+        throw new Error(result.error || "Không tải được nhân viên.");
       }
-    } catch {
-      setError("Không thể tải danh sách nhân viên.");
+
+      setUsers(result.users || []);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Không tải được danh sách nhân viên."
+      );
       setUsers([]);
     } finally {
       setLoading(false);
     }
   }, [getToken]);
 
+  const loadCustomers = useCallback(async () => {
+    setLoadingCustomers(true);
+
+    try {
+      const token = await getToken();
+      if (!token) return;
+
+      const response = await fetch("/api/admin/memberships", {
+        headers: { Authorization: `Bearer ${token}` },
+        cache: "no-store",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          result.error || "Không tải được danh sách khách hàng."
+        );
+      }
+
+      setCustomers(result.customers || []);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Không tải được danh sách khách hàng."
+      );
+      setCustomers([]);
+    } finally {
+      setLoadingCustomers(false);
+    }
+  }, [getToken]);
+
   useEffect(() => {
     loadUsers();
-  }, [loadUsers]);
+    loadCustomers();
+  }, [loadUsers, loadCustomers]);
 
-  async function handleCreate(
-    event: FormEvent<HTMLFormElement>
-  ) {
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     setSaving(true);
@@ -100,7 +153,6 @@ export default function AdminUsersPage() {
 
     try {
       const token = await getToken();
-
       if (!token) return;
 
       const response = await fetch("/api/admin/users", {
@@ -120,22 +172,20 @@ export default function AdminUsersPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        setError(result.error || "Không tạo được tài khoản.");
-        return;
+        throw new Error(result.error || "Không tạo được tài khoản.");
       }
 
-      setSuccess(
-        `Đã tạo tài khoản ${result.user.email}. Hãy gửi email và mật khẩu cho nhân viên qua kênh riêng tư.`
-      );
-
+      setSuccess(`Đã tạo tài khoản ${result.user.email} thành công.`);
       setFullName("");
       setEmail("");
       setPassword("");
       setRole("recruiter");
 
       await loadUsers();
-    } catch {
-      setError("Không thể kết nối máy chủ. Vui lòng thử lại.");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Không tạo được tài khoản."
+      );
     } finally {
       setSaving(false);
     }
@@ -181,7 +231,6 @@ export default function AdminUsersPage() {
 
     try {
       const token = await getToken();
-
       if (!token) return;
 
       const response = await fetch("/api/admin/users", {
@@ -199,23 +248,80 @@ export default function AdminUsersPage() {
       const result = await response.json();
 
       if (!response.ok) {
-        setError(
+        throw new Error(
           result.error || "Không thể đổi mật khẩu nhân viên."
         );
-        return;
       }
 
-      setSuccess(
-        `Đã đổi mật khẩu thành công cho ${selectedUser.full_name || "nhân viên"}.`
-      );
-
+      setSuccess("Đổi mật khẩu nhân viên thành công.");
       setSelectedUser(null);
       setNewPassword("");
       setConfirmPassword("");
-    } catch {
-      setError("Không thể kết nối máy chủ. Vui lòng thử lại.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Không thể đổi mật khẩu."
+      );
     } finally {
       setChangingPassword(false);
+    }
+  }
+
+  async function handleAssignMembership(
+    event: FormEvent<HTMLFormElement>
+  ) {
+    event.preventDefault();
+
+    setError("");
+    setSuccess("");
+
+    if (!selectedCustomer) {
+      setError("Vui lòng chọn khách hàng cần cấp gói.");
+      return;
+    }
+
+    setAssigning(true);
+
+    try {
+      const token = await getToken();
+      if (!token) return;
+
+      const response = await fetch("/api/admin/memberships", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          user_id: selectedCustomer.id,
+          plan: selectedPlan,
+          billing_cycle: billingCycle,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Không thể cấp gói.");
+      }
+
+      setSuccess(
+        `Đã cấp gói ${selectedPlan.toUpperCase()} cho ${
+          selectedCustomer.full_name || selectedCustomer.email
+        } thành công.`
+      );
+
+      setSelectedCustomer(null);
+      setSearchCustomer("");
+
+      await loadCustomers();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Không thể cấp gói thành viên."
+      );
+    } finally {
+      setAssigning(false);
     }
   }
 
@@ -224,12 +330,30 @@ export default function AdminUsersPage() {
     router.replace("/admin/login");
   }
 
-  return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-sky-50 via-white to-blue-50 px-4 py-8 text-slate-800 md:px-8">
-      <div className="pointer-events-none absolute -left-24 top-16 h-72 w-72 rounded-full bg-sky-200/30 blur-3xl" />
-      <div className="pointer-events-none absolute -right-24 top-[28rem] h-80 w-80 rounded-full bg-blue-200/30 blur-3xl" />
+  const filteredCustomers = customers.filter((customer) => {
+    const keyword = searchCustomer.trim().toLowerCase();
 
-      <div className="relative z-10 mx-auto max-w-6xl">
+    if (!keyword) return true;
+
+    return (
+      (customer.full_name || "").toLowerCase().includes(keyword) ||
+      customer.email.toLowerCase().includes(keyword)
+    );
+  });
+
+  function formatDate(value: string | null) {
+    if (!value) return "Không giới hạn";
+
+    return new Date(value).toLocaleDateString("vi-VN");
+  }
+
+  function planLabel(plan: string) {
+    return plan.toUpperCase();
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-sky-50 via-white to-blue-50 px-4 py-8 text-slate-800 md:px-8">
+      <div className="mx-auto max-w-7xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <a
@@ -240,11 +364,11 @@ export default function AdminUsersPage() {
             </a>
 
             <h1 className="mt-3 text-2xl font-extrabold md:text-3xl">
-              Quản lý nhân viên
+              Quản lý tài khoản
             </h1>
 
             <p className="mt-1 text-sm text-slate-500">
-              Tạo tài khoản đăng nhập và phân quyền cho nhân viên D-CAREER.
+              Quản lý nhân viên và cấp gói thành viên cho khách hàng D-CAREER.
             </p>
           </div>
 
@@ -256,26 +380,26 @@ export default function AdminUsersPage() {
           </button>
         </header>
 
-        {error && !selectedUser && (
+        {error && (
           <div className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
             {error}
           </div>
         )}
 
-        {success && !selectedUser && (
-          <div className="mb-5 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-800">
+        {success && (
+          <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
             {success}
           </div>
         )}
 
-        {/* Tạo tài khoản */}
+        {/* TẠO TÀI KHOẢN NHÂN VIÊN */}
         <section className="mb-8 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-7">
           <h2 className="text-lg font-bold">
             Tạo tài khoản nhân viên mới
           </h2>
 
           <p className="mt-1 text-sm text-slate-500">
-            Mật khẩu tối thiểu 8 ký tự. Nhân viên có thể đổi mật khẩu sau khi đăng nhập.
+            Tạo tài khoản nội bộ cho Admin hoặc Recruiter.
           </p>
 
           <form
@@ -287,9 +411,7 @@ export default function AdminUsersPage() {
               <input
                 required
                 value={fullName}
-                onChange={(event) =>
-                  setFullName(event.target.value)
-                }
+                onChange={(e) => setFullName(e.target.value)}
                 className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-sky-500"
                 placeholder="Nguyễn Văn A"
               />
@@ -301,9 +423,7 @@ export default function AdminUsersPage() {
                 required
                 type="email"
                 value={email}
-                onChange={(event) =>
-                  setEmail(event.target.value)
-                }
+                onChange={(e) => setEmail(e.target.value)}
                 className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-sky-500"
                 placeholder="nhanvien@example.com"
               />
@@ -316,9 +436,7 @@ export default function AdminUsersPage() {
                 type="password"
                 minLength={8}
                 value={password}
-                onChange={(event) =>
-                  setPassword(event.target.value)
-                }
+                onChange={(e) => setPassword(e.target.value)}
                 className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-sky-500"
                 placeholder="Ít nhất 8 ký tự"
                 autoComplete="new-password"
@@ -329,9 +447,7 @@ export default function AdminUsersPage() {
               Vai trò
               <select
                 value={role}
-                onChange={(event) =>
-                  setRole(event.target.value)
-                }
+                onChange={(e) => setRole(e.target.value)}
                 className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-sky-500"
               >
                 <option value="recruiter">
@@ -347,30 +463,28 @@ export default function AdminUsersPage() {
               <button
                 type="submit"
                 disabled={saving}
-                className="rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="rounded-xl bg-sky-600 px-6 py-3 text-sm font-bold text-white hover:bg-sky-700 disabled:opacity-60"
               >
-                {saving ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
+                {saving ? "Đang tạo..." : "Tạo tài khoản nhân viên"}
               </button>
             </div>
           </form>
         </section>
 
-        {/* Danh sách nhân viên */}
-        <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-7">
+        {/* DANH SÁCH NHÂN VIÊN */}
+        <section className="mb-8 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-7">
           <div className="mb-5 flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold">
-                Danh sách tài khoản
-              </h2>
+              <h2 className="text-lg font-bold">Danh sách nhân viên</h2>
               <p className="mt-1 text-sm text-slate-500">
-                Danh sách lấy từ bảng profiles.
+                Tài khoản nội bộ của D-CAREER.
               </p>
             </div>
 
             <button
               onClick={loadUsers}
               disabled={loading}
-              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
             >
               Làm mới
             </button>
@@ -382,7 +496,7 @@ export default function AdminUsersPage() {
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[650px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-slate-500">
                     <th className="px-3 py-3">Họ và tên</th>
@@ -394,34 +508,20 @@ export default function AdminUsersPage() {
 
                 <tbody>
                   {users.map((user) => (
-                    <tr
-                      key={user.id}
-                      className="border-b border-slate-50"
-                    >
+                    <tr key={user.id} className="border-b border-slate-50">
                       <td className="px-3 py-4 font-semibold">
                         {user.full_name || "Chưa cập nhật"}
                       </td>
-
                       <td className="px-3 py-4 font-mono text-xs text-slate-500">
                         {user.id}
                       </td>
-
                       <td className="px-3 py-4">
-                        <span
-                          className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                            user.role === "admin"
-                              ? "bg-blue-50 text-blue-700"
-                              : "bg-sky-50 text-sky-700"
-                          }`}
-                        >
-                          {user.role === "admin"
-                            ? "Admin"
-                            : "Recruiter"}
+                        <span className="rounded-full bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
+                          {user.role === "admin" ? "Admin" : "Recruiter"}
                         </span>
                       </td>
-
                       <td className="px-3 py-4 text-right">
-                        {user.role === "recruiter" && (
+                        {user.role === "recruiter" ? (
                           <button
                             type="button"
                             onClick={() => openPasswordDialog(user)}
@@ -429,9 +529,7 @@ export default function AdminUsersPage() {
                           >
                             Đổi mật khẩu
                           </button>
-                        )}
-
-                        {user.role === "admin" && (
+                        ) : (
                           <span className="text-xs text-slate-400">
                             Tài khoản quản trị
                           </span>
@@ -442,11 +540,240 @@ export default function AdminUsersPage() {
 
                   {users.length === 0 && (
                     <tr>
-                      <td
-                        colSpan={4}
-                        className="px-3 py-8 text-center text-slate-400"
-                      >
+                      <td colSpan={4} className="px-3 py-8 text-center text-slate-400">
                         Chưa có tài khoản nhân viên.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* CẤP GÓI THÀNH VIÊN */}
+        <section className="mb-8 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm md:p-7">
+          <div className="mb-6">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">
+              Membership Management
+            </p>
+            <h2 className="mt-2 text-xl font-black text-slate-900">
+              Cấp gói thành viên cho khách hàng
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Chọn tài khoản khách hàng đã đăng ký D-CAREER và cấp gói STUDENT hoặc PRO.
+            </p>
+          </div>
+
+          <form
+            onSubmit={handleAssignMembership}
+            className="grid gap-5 lg:grid-cols-2"
+          >
+            <div className="lg:col-span-2">
+              <label className="mb-2 block text-sm font-bold text-slate-700">
+                Tìm khách hàng theo tên hoặc email
+              </label>
+
+              <input
+                type="text"
+                value={searchCustomer}
+                onChange={(e) => {
+                  setSearchCustomer(e.target.value);
+                  setSelectedCustomer(null);
+                }}
+                placeholder="Nhập tên hoặc email khách hàng..."
+                className="w-full rounded-xl border border-slate-200 px-4 py-3 outline-none focus:border-emerald-500"
+              />
+
+              <div className="mt-3 max-h-64 overflow-y-auto rounded-xl border border-slate-100">
+                {loadingCustomers ? (
+                  <p className="p-4 text-sm text-slate-400">
+                    Đang tải danh sách khách hàng...
+                  </p>
+                ) : filteredCustomers.length === 0 ? (
+                  <p className="p-4 text-sm text-slate-400">
+                    Không tìm thấy khách hàng phù hợp.
+                  </p>
+                ) : (
+                  filteredCustomers.map((customer) => (
+                    <button
+                      type="button"
+                      key={customer.id}
+                      onClick={() => {
+                        setSelectedCustomer(customer);
+                        setSearchCustomer(
+                          `${customer.full_name || "Khách hàng"} — ${customer.email}`
+                        );
+                      }}
+                      className={`flex w-full flex-col gap-1 border-b border-slate-100 px-4 py-3 text-left transition last:border-0 hover:bg-emerald-50 ${
+                        selectedCustomer?.id === customer.id
+                          ? "bg-emerald-50"
+                          : "bg-white"
+                      }`}
+                    >
+                      <span className="text-sm font-bold text-slate-800">
+                        {customer.full_name || "Chưa cập nhật họ tên"}
+                      </span>
+                      <span className="text-xs text-slate-500">
+                        {customer.email}
+                      </span>
+                      <span className="text-xs text-slate-400">
+                        {customer.membership
+                          ? `Gói gần nhất: ${planLabel(customer.membership.plan)}`
+                          : "Chưa có gói thành viên"}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+
+              {selectedCustomer && (
+                <div className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+                  <p className="text-xs font-bold uppercase text-emerald-700">
+                    Khách hàng được chọn
+                  </p>
+                  <p className="mt-1 font-bold text-slate-900">
+                    {selectedCustomer.full_name || "Khách hàng"}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {selectedCustomer.email}
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <label className="block text-sm font-bold text-slate-700">
+              Chọn gói thành viên
+              <select
+                value={selectedPlan}
+                onChange={(e) => setSelectedPlan(e.target.value)}
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-emerald-500"
+              >
+                <option value="student">STUDENT – 19.000đ/tháng</option>
+                <option value="pro">PRO – 39.000đ/tháng</option>
+              </select>
+            </label>
+
+            <label className="block text-sm font-bold text-slate-700">
+              Thời hạn gói
+              <select
+                value={billingCycle}
+                onChange={(e) => setBillingCycle(e.target.value)}
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-emerald-500"
+              >
+                <option value="monthly">1 tháng</option>
+                <option value="yearly">1 năm</option>
+              </select>
+            </label>
+
+            <div className="lg:col-span-2">
+              <button
+                type="submit"
+                disabled={assigning || !selectedCustomer}
+                className="w-full rounded-xl bg-emerald-700 px-6 py-3.5 text-sm font-extrabold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              >
+                {assigning ? "Đang cấp gói..." : "Xác nhận cấp gói"}
+              </button>
+            </div>
+          </form>
+        </section>
+
+        {/* DANH SÁCH GÓI ĐANG CẤP */}
+        <section className="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm md:p-7">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold">
+                Danh sách khách hàng và gói thành viên
+              </h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Theo dõi gói đã cấp và thời hạn sử dụng.
+              </p>
+            </div>
+
+            <button
+              onClick={loadCustomers}
+              disabled={loadingCustomers}
+              className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold hover:bg-slate-50"
+            >
+              Làm mới
+            </button>
+          </div>
+
+          {loadingCustomers ? (
+            <p className="py-8 text-center text-sm text-slate-400">
+              Đang tải...
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[750px] text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-100 text-slate-500">
+                    <th className="px-3 py-3">Khách hàng</th>
+                    <th className="px-3 py-3">Email</th>
+                    <th className="px-3 py-3">Gói gần nhất</th>
+                    <th className="px-3 py-3">Ngày hết hạn</th>
+                    <th className="px-3 py-3">Trạng thái</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {customers.map((customer) => {
+                    const membership = customer.membership;
+                    const expired =
+                      membership?.end_at &&
+                      new Date(membership.end_at).getTime() < Date.now();
+
+                    return (
+                      <tr key={customer.id} className="border-b border-slate-50">
+                        <td className="px-3 py-4 font-semibold">
+                          {customer.full_name || "Chưa cập nhật"}
+                        </td>
+                        <td className="px-3 py-4 text-slate-500">
+                          {customer.email || "Không có email"}
+                        </td>
+                        <td className="px-3 py-4">
+                          {membership ? (
+                            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+                              {planLabel(membership.plan)}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">
+                              Chưa cấp
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-4 text-slate-500">
+                          {membership
+                            ? formatDate(membership.end_at)
+                            : "—"}
+                        </td>
+                        <td className="px-3 py-4">
+                          {membership ? (
+                            <span
+                              className={`rounded-full px-3 py-1 text-xs font-bold ${
+                                membership.status !== "active" || expired
+                                  ? "bg-red-50 text-red-600"
+                                  : "bg-emerald-50 text-emerald-700"
+                              }`}
+                            >
+                              {membership.status !== "active" || expired
+                                ? "Hết hạn / Ngừng"
+                                : "Đang hoạt động"}
+                            </span>
+                          ) : (
+                            <span className="text-xs text-slate-400">
+                              FREE mặc định
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {customers.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="px-3 py-8 text-center text-slate-400">
+                        Chưa có tài khoản khách hàng. Khách hàng cần đăng ký tài khoản trước.
                       </td>
                     </tr>
                   )}
@@ -457,28 +784,13 @@ export default function AdminUsersPage() {
         </section>
       </div>
 
-      {/* Hộp thoại đổi mật khẩu */}
+      {/* HỘP THOẠI ĐỔI MẬT KHẨU */}
       {selectedUser && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) {
-              closePasswordDialog();
-            }
-          }}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="password-dialog-title"
-            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
-          >
-            <div className="mb-5 flex items-start justify-between gap-3">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-5 flex items-start justify-between">
               <div>
-                <h2
-                  id="password-dialog-title"
-                  className="text-xl font-bold text-slate-800"
-                >
+                <h2 className="text-xl font-bold">
                   Đổi mật khẩu nhân viên
                 </h2>
                 <p className="mt-1 text-sm text-slate-500">
@@ -490,65 +802,43 @@ export default function AdminUsersPage() {
                 type="button"
                 onClick={closePasswordDialog}
                 disabled={changingPassword}
-                className="rounded-lg px-2 py-1 text-xl text-slate-400 hover:bg-slate-100"
-                aria-label="Đóng"
+                className="text-2xl text-slate-400"
               >
                 ×
               </button>
             </div>
 
-            {error && (
-              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-
-            <form
-              onSubmit={handleChangePassword}
-              className="space-y-4"
-            >
+            <form onSubmit={handleChangePassword} className="space-y-4">
               <label className="block text-sm font-semibold">
                 Mật khẩu mới
                 <input
                   required
                   type="password"
                   minLength={8}
-                  autoComplete="new-password"
                   value={newPassword}
-                  onChange={(event) =>
-                    setNewPassword(event.target.value)
-                  }
-                  placeholder="Nhập mật khẩu mới"
-                  className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-sky-500"
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal"
                 />
               </label>
 
               <label className="block text-sm font-semibold">
-                Xác nhận mật khẩu mới
+                Xác nhận mật khẩu
                 <input
                   required
                   type="password"
                   minLength={8}
-                  autoComplete="new-password"
                   value={confirmPassword}
-                  onChange={(event) =>
-                    setConfirmPassword(event.target.value)
-                  }
-                  placeholder="Nhập lại mật khẩu mới"
-                  className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-sky-500"
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal"
                 />
               </label>
 
-              <p className="text-xs text-slate-500">
-                Mật khẩu phải có ít nhất 8 ký tự. Nhân viên sẽ sử dụng mật khẩu mới ở lần đăng nhập tiếp theo.
-              </p>
-
-              <div className="flex flex-wrap justify-end gap-3 pt-2">
+              <div className="flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={closePasswordDialog}
                   disabled={changingPassword}
-                  className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border px-4 py-3 text-sm font-semibold"
                 >
                   Hủy
                 </button>
@@ -556,11 +846,9 @@ export default function AdminUsersPage() {
                 <button
                   type="submit"
                   disabled={changingPassword}
-                  className="rounded-xl bg-sky-600 px-5 py-3 text-sm font-bold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-xl bg-sky-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-50"
                 >
-                  {changingPassword
-                    ? "Đang cập nhật..."
-                    : "Cập nhật mật khẩu"}
+                  {changingPassword ? "Đang cập nhật..." : "Cập nhật"}
                 </button>
               </div>
             </form>

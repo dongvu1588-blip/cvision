@@ -5,7 +5,7 @@ const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const CONSENT_POLICY_VERSION = "1.0";
 
 const CONSENT_TEXT =
-  "Tôi đã đọc và đồng ý với Chính sách bảo mật CVISION. Tôi đồng ý để CVISION đọc, phân tích và lưu CV cùng thông tin liên hệ nhằm tư vấn, giới thiệu việc làm và cho phép bộ phận tuyển dụng CVISION liên hệ khi phù hợp.";
+  "Tôi đã đọc và đồng ý với Chính sách bảo mật D-CAREER. Tôi đồng ý để D-CAREER đọc, phân tích và lưu CV cùng thông tin liên hệ nhằm tư vấn, giới thiệu việc làm và cho phép bộ phận tuyển dụng D-CAREER liên hệ khi phù hợp.";
 
 const MIME_TYPES: Record<string, string> = {
   pdf: "application/pdf",
@@ -302,7 +302,7 @@ export async function POST(request: NextRequest) {
       candidate_id: data.id,
       fileName: file.name,
       fileType: extension,
-      message: "CV đã được gửi về CVISION.",
+      message: "CV đã được gửi về D-CAREER.",
     });
   } catch (error) {
     console.error("Public CV submission error:", error);
@@ -327,7 +327,7 @@ export async function POST(request: NextRequest) {
         error:
           error instanceof Error
             ? error.message
-            : "Không thể gửi CV về CVISION. Vui lòng thử lại.",
+            : "Không thể gửi CV về D-CAREER. Vui lòng thử lại.",
       },
       { status: 500 }
     );
