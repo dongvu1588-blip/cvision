@@ -88,7 +88,7 @@ export default function FinancePage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [month, setMonth] = useState(currentDate().slice(0, 7));
+  const [month, setMonth] = useState("");
   const [revenues, setRevenues] = useState<Revenue[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [tab, setTab] = useState<Tab>("overview");
@@ -99,7 +99,7 @@ export default function FinancePage() {
   const [description, setDescription] = useState("");
   const [customerName, setCustomerName] = useState("");
   const [amount, setAmount] = useState("");
-  const [transactionDate, setTransactionDate] = useState(currentDate());
+  const [transactionDate, setTransactionDate] = useState("");
   const [revenueType, setRevenueType] = useState("B2C");
   const [expenseCategory, setExpenseCategory] = useState("Marketing");
   const [paidTo, setPaidTo] = useState("");
@@ -154,6 +154,9 @@ export default function FinancePage() {
   }, [router]);
 
   useEffect(() => {
+    const today = currentDate();
+    setMonth(today.slice(0, 7));
+    setTransactionDate(today);
     void loadData();
   }, [loadData]);
 
