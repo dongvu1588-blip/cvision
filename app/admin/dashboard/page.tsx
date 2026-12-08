@@ -30,8 +30,6 @@ const menu = [
   { icon: "♟", name: "Ứng viên", href: "/admin/candidates" },
   { icon: "▤", name: "Quản lý công việc", href: "/admin/jobs" },
   { icon: "✉", name: "Dịch vụ CV", href: "/admin/cv-requests" },
-  { icon: "▣", name: "Quản lý CV", href: "/admin/cv-management" },
-  { icon: "▧", name: "Báo cáo", href: "/admin/reports" },
   { icon: "◈", name: "Quản lý tài chính", href: "/admin/finance" },
   { icon: "♙", name: "Quản lý nhân viên", href: "/admin/users" },
   { icon: "⚙", name: "Cài đặt thương hiệu", href: "/admin/brand-settings" },
