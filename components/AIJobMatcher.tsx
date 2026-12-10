@@ -22,6 +22,7 @@ type Candidate = {
 type Job = {
   id: string;
   title: string;
+  status: string;
   location: string | null;
   salary: string | null;
   description: string | null;
@@ -109,7 +110,7 @@ export default function AIJobMatcher() {
       const { data, error } = await supabase
         .from("jobs")
         .select(
-          "id, title, location, salary, description, requirements, companies(name)"
+          "id, title, location, salary, description, requirements, status, companies(name)"
         )
         .eq("status", "Đang tuyển")
         .order("created_at", { ascending: false });
