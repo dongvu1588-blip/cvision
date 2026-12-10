@@ -16,9 +16,14 @@ type FileInput = {
   extractedText?: string;
 };
 
-const GEMINI_PRIMARY_MODEL = "gemini-3.5-flash-lite";
-const GEMINI_BACKUP_MODEL = "gemini-3.8-flash";
+// Gemini 3.8 Flash chính, Gemini 3.1 Flash Lite dự phòng.
+const GEMINI_PRIMARY_MODEL =
+  process.env.AI_GEMINI_PRIMARY_MODEL || "gemini-3.8-flash";
 
+const GEMINI_BACKUP_MODEL =
+  process.env.AI_GEMINI_BACKUP_MODEL || "gemini-3.1-flash-lite";
+
+// OpenAI dự phòng cuối cùng.
 const OPENAI_MODEL =
   process.env.OPENAI_FALLBACK_MODEL || "gpt-4.1-mini";
 
@@ -85,7 +90,7 @@ function isRetryableError(error: unknown) {
   return rateLimit || temporary;
 }
 
-// Gemini hỗ trợ file trực tiếp hoặc nội dung đã được trích xuất.
+// Gọi Gemini: hỗ trợ file trực tiếp hoặc nội dung đã trích xuất.
 async function callGeminiModel(
   model: string,
   prompt: string,
@@ -190,12 +195,14 @@ async function callGeminiWithBackup(
       file
     );
 
-    console.log("[D-CAREER] Primary Gemini succeeded.");
+    console.log(
+      `[D-CAREER] Primary Gemini succeeded: ${GEMINI_PRIMARY_MODEL}`
+    );
 
     return result;
   } catch (primaryError) {
     console.warn(
-      "[D-CAREER] Primary Gemini unavailable. Switching to backup model.",
+      `[D-CAREER] Primary Gemini failed. Switching to ${GEMINI_BACKUP_MODEL}.`,
       errorInfo(primaryError)
     );
   }
@@ -206,7 +213,9 @@ async function callGeminiWithBackup(
     file
   );
 
-  console.log("[D-CAREER] Backup Gemini succeeded.");
+  console.log(
+    `[D-CAREER] Backup Gemini succeeded: ${GEMINI_BACKUP_MODEL}`
+  );
 
   return result;
 }
