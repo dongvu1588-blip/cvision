@@ -176,11 +176,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Chỉ đối chiếu với những công việc đang tuyển.
-    const activeJobs = jobs.filter(
-      (job) =>
-        typeof job.status === "string" &&
-        job.status.trim().toLowerCase() === "đang tuyển"
-    );
+    // Client đã lọc status = "Đang tuyển" từ Supabase; nếu job không gửi kèm
+    // status thì vẫn chấp nhận. Chuẩn hoá Unicode (NFC) để tránh lệch dấu.
+    const activeJobs = jobs.filter((job) => {
+      if (typeof job.status !== "string" || !job.status.trim()) {
+        return true;
+      }
+
+      return (
+        job.status.normalize("NFC").trim().toLowerCase() ===
+        "đang tuyển".normalize("NFC")
+      );
+    });
 
     if (activeJobs.length === 0) {
       return errorResponse(
