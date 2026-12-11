@@ -294,3 +294,31 @@ CREATE POLICY "Users read own interview reports"
   FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
+
+
+-- ============================================================
+-- GRANTS (bắt buộc để backend dùng service_role truy cập bảng mới)
+-- ============================================================
+GRANT USAGE ON SCHEMA public TO service_role;
+
+GRANT ALL ON TABLE
+  public.interview_sessions,
+  public.interview_questions,
+  public.interview_answers,
+  public.interview_evaluations,
+  public.interview_reports,
+  public.interview_free_trials
+TO service_role;
+
+GRANT SELECT, DELETE ON TABLE public.interview_sessions TO authenticated;
+GRANT SELECT ON TABLE
+  public.interview_questions,
+  public.interview_answers,
+  public.interview_evaluations,
+  public.interview_reports,
+  public.interview_free_trials
+TO authenticated;
+
+GRANT EXECUTE ON FUNCTION public.claim_free_interview_trial(uuid) TO service_role;
+
+NOTIFY pgrst, 'reload schema';
