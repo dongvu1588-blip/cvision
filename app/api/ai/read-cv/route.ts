@@ -369,7 +369,7 @@ export async function POST(request: NextRequest) {
     if (extension === "pdf") {
       if (
         bytes.length < 5 ||
-        bytes.subarray(0, 5).toString("ascii") !== "%PDF-"
+        !bytes.subarray(0, 1024).includes("%PDF-")
       ) {
         return NextResponse.json(
           {

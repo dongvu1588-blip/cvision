@@ -125,7 +125,7 @@ export async function POST(request: NextRequest) {
     // Định dạng PDF: kiểm tra chữ ký %PDF- và dùng AI trích xuất tóm tắt chuẩn xác
     if (
       bytes.length < 5 ||
-      bytes.subarray(0, 5).toString("ascii") !== "%PDF-"
+      !bytes.subarray(0, 1024).includes("%PDF-")
     ) {
       return NextResponse.json(
         { success: false, error: "Nội dung tệp không phải PDF hợp lệ." },
