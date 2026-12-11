@@ -40,6 +40,29 @@ export default function AICareerPage() {
           </p>
         </div>
 
+        <div className="mb-6 flex justify-center gap-2 text-sm font-bold">
+          <span className="rounded-full bg-violet-600 px-4 py-2 text-white">
+            📄 Phân tích CV &amp; Khớp việc
+          </span>
+          <Link
+            href="/ai-interview"
+            className="rounded-full border border-slate-300 bg-white px-4 py-2 text-slate-700 hover:border-violet-400"
+          >
+            🎙️ AI Interview
+          </Link>
+        </div>
+
+        <Link
+          href="/ai-interview"
+          className="mb-6 block rounded-3xl bg-gradient-to-r from-violet-600 to-indigo-600 p-5 text-white shadow-lg hover:opacity-95"
+        >
+          <p className="text-xs font-extrabold tracking-wider text-violet-200">MỚI · D-CAREER AI INTERVIEW</p>
+          <p className="mt-1 text-lg font-black">Luyện phỏng vấn với AI – Tự tin chinh phục công việc mơ ước</p>
+          <p className="mt-1 text-sm text-violet-100">
+            Mô phỏng phỏng vấn theo CV &amp; JD thực tế, nhận đánh giá từng câu trả lời và báo cáo năng lực. →
+          </p>
+        </Link>
+
         <AIJobMatcher />
 
         <p className="mt-6 text-center text-xs leading-5 text-slate-500">

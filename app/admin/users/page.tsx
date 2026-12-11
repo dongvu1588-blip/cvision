@@ -3,6 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { formatVnd, getPlanPriceVnd } from "@/lib/membership-plans";
 
 type StaffUser = {
   id: string;
@@ -355,8 +356,12 @@ export default function AdminUsersPage() {
           <form onSubmit={handleAssignMembership} className="grid gap-5 lg:grid-cols-2">
             <label className="block text-sm font-bold text-slate-700">Chọn gói thành viên
               <select value={selectedPlan} onChange={(e) => setSelectedPlan(e.target.value)} className="mt-2 w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-3 font-normal outline-none focus:border-emerald-500">
-                <option value="student">STUDENT – 19.000đ/tháng</option>
-                <option value="pro">PRO – 39.000đ/tháng</option>
+                <option value="student">
+                  STUDENT – {formatVnd(getPlanPriceVnd("student", "monthly"))}/tháng ({formatVnd(getPlanPriceVnd("student", "yearly"))}/năm)
+                </option>
+                <option value="pro">
+                  PRO – {formatVnd(getPlanPriceVnd("pro", "monthly"))}/tháng ({formatVnd(getPlanPriceVnd("pro", "yearly"))}/năm)
+                </option>
               </select>
             </label>
             <label className="block text-sm font-bold text-slate-700">Thời hạn gói

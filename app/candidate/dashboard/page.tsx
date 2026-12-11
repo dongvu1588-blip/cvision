@@ -58,6 +58,12 @@ const quickLinks = [
     href: "/ai-career",
   },
   {
+    icon: "🎙️",
+    title: "AI Interview",
+    description: "Luyện phỏng vấn với AI theo CV & JD thực tế, nhận báo cáo năng lực.",
+    href: "/ai-interview",
+  },
+  {
     icon: "🧭",
     title: "Khám phá nghề nghiệp",
     description: "Trắc nghiệm 12 câu RIASEC tìm nhóm ngành và thế mạnh bản thân.",

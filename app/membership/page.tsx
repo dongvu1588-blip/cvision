@@ -5,85 +5,24 @@ import { useEffect, useState } from "react";
 import SiteLogo from "@/components/SiteLogo";
 import PublicAuthActions from "@/components/PublicAuthActions";
 import { supabase } from "@/lib/supabase";
-
-type Billing = "monthly" | "yearly";
-
-type PlanItem = {
-  id: "free" | "student" | "pro";
-  name: string;
-  subtitle: string;
-  monthly: number;
-  yearly: number;
-  featured: boolean;
-  features: string[];
-  limits: string;
-};
+import {
+  BillingCycle,
+  formatVnd,
+  MEMBERSHIP_PLANS,
+  MembershipPlanConfig,
+  MembershipPlanId,
+} from "@/lib/membership-plans";
 
 const CONTACT_PHONE = "0865023960";
 const CONTACT_ZALO = "https://zalo.me/0865023960";
 
-const plans: PlanItem[] = [
-  {
-    id: "free",
-    name: "FREE",
-    subtitle: "Bắt đầu khám phá D-CAREER",
-    monthly: 0,
-    yearly: 0,
-    featured: false,
-    features: [
-      "Tìm kiếm, lọc và lưu việc làm yêu thích",
-      "Trải nghiệm phân tích CV AI cơ bản",
-      "Làm bài trắc nghiệm hướng nghiệp RIASEC",
-      "Sử dụng Career Mentor AI giới hạn",
-    ],
-    limits: "Hạn mức AI khởi đầu hàng tháng",
-  },
-  {
-    id: "student",
-    name: "STUDENT",
-    subtitle: "Dành cho sinh viên và người mới đi làm",
-    monthly: 19000,
-    yearly: 190000,
-    featured: true,
-    features: [
-      "Tất cả quyền lợi gói FREE",
-      "Hạn mức Phân tích CV & Khớp việc làm AI mở rộng",
-      "Cố vấn Career Mentor & Phân tích Skill Gap chi tiết",
-      "Định hướng lộ trình phát triển 30 – 90 ngày",
-      "Lưu lịch sử đánh giá & theo dõi hồ sơ ứng tuyển",
-    ],
-    limits: "Hạn mức AI mở rộng cho sinh viên",
-  },
-  {
-    id: "pro",
-    name: "PRO",
-    subtitle: "Dành cho người muốn bứt phá sự nghiệp",
-    monthly: 39000,
-    yearly: 390000,
-    featured: false,
-    features: [
-      "Tất cả quyền lợi gói STUDENT",
-      "Hạn mức sử dụng AI cao nhất trên toàn hệ thống",
-      "Phân tích & dịch thuật CV đa ngôn ngữ chuyên sâu",
-      "Cố vấn lộ trình thăng tiến 1 – 3 năm cùng AI",
-      "Ưu tiên hỗ trợ tư vấn hồ sơ từ đội ngũ D-CAREER",
-    ],
-    limits: "Hạn mức AI tối đa & ưu tiên hỗ trợ",
-  },
-];
-
-function money(value: number) {
-  return new Intl.NumberFormat("vi-VN").format(value) + "đ";
-}
-
 export default function MembershipPage() {
-  const [billing, setBilling] = useState<Billing>("monthly");
+  const [billing, setBilling] = useState<BillingCycle>("monthly");
   const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [currentPlan, setCurrentPlan] = useState<"free" | "student" | "pro">(
-    "free"
-  );
+  const [currentPlan, setCurrentPlan] = useState<MembershipPlanId>("free");
   const [endAt, setEndAt] = useState<string | null>(null);
-  const [selectedUpgrade, setSelectedUpgrade] = useState<PlanItem | null>(null);
+  const [selectedUpgrade, setSelectedUpgrade] =
+    useState<MembershipPlanConfig | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -137,6 +76,12 @@ export default function MembershipPage() {
               Trang chủ
             </Link>
             <Link
+              href="/ai-interview"
+              className="hidden text-emerald-700 hover:text-emerald-800 sm:inline"
+            >
+              🎙️ AI Interview
+            </Link>
+            <Link
               href="/jobs"
               className="hidden text-slate-600 hover:text-emerald-700 sm:inline"
             >
@@ -153,7 +98,7 @@ export default function MembershipPage() {
 
         <div className="relative mx-auto max-w-4xl text-center">
           <span className="inline-flex rounded-full border border-emerald-200/25 bg-white/10 px-4 py-2 text-xs font-bold tracking-[0.2em] text-emerald-100">
-            D-CAREER MEMBERSHIP
+            D-CAREER MEMBERSHIP · BAO GỒM AI INTERVIEW
           </span>
 
           <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
@@ -162,8 +107,9 @@ export default function MembershipPage() {
           </h1>
 
           <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-emerald-50/85 sm:text-lg">
-            Chọn gói công cụ phù hợp để phân tích CV, khám phá nghề nghiệp và
-            phát triển bản thân cùng AI.
+            Sở hữu trọn bộ công cụ AI Phân tích CV, Career Mentor và{" "}
+            <strong className="text-white">D-CAREER AI Interview</strong> – Mô
+            phỏng phỏng vấn tuyển dụng thực chiến.
           </p>
 
           {userEmail && (
@@ -207,7 +153,7 @@ export default function MembershipPage() {
                 }`}
               >
                 Theo năm{" "}
-                <span className="ml-1 text-emerald-600">Tiết kiệm 2 tháng</span>
+                <span className="ml-1 text-emerald-600">Tiết kiệm</span>
               </button>
             </div>
           </div>
@@ -216,10 +162,15 @@ export default function MembershipPage() {
 
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
         <div className="grid items-stretch gap-6 lg:grid-cols-3">
-          {plans.map((plan) => {
+          {MEMBERSHIP_PLANS.map((plan) => {
             const price = billing === "monthly" ? plan.monthly : plan.yearly;
             const isCurrentUserPlan =
               Boolean(userEmail) && currentPlan === plan.id;
+
+            // Giữ nguyên danh sách quyền lợi gốc, đồng thời nổi bật quyền lợi AI Interview mới
+            const standardFeatures = plan.features.filter(
+              (f) => !f.startsWith("AI Interview –")
+            );
 
             return (
               <article
@@ -254,7 +205,7 @@ export default function MembershipPage() {
 
                   <div className="mt-6 flex items-end gap-2">
                     <span className="text-4xl font-black tracking-tight text-slate-950">
-                      {money(price)}
+                      {formatVnd(price)}
                     </span>
 
                     {price > 0 && (
@@ -266,19 +217,47 @@ export default function MembershipPage() {
 
                   {billing === "yearly" && plan.id !== "free" && (
                     <p className="mt-2 text-xs font-semibold text-emerald-700">
-                      Tương đương {money(Math.round(price / 12))}/tháng
+                      Tương đương {formatVnd(Math.round(price / 12))}/tháng
                     </p>
                   )}
                 </div>
 
-                <div className="my-7 h-px bg-slate-100" />
+                {/* QUYỀN LỢI NỔI BẬT MỚI: AI INTERVIEW */}
+                <div
+                  className={`mt-6 rounded-2xl border p-4 ${
+                    plan.id === "free"
+                      ? "border-slate-200 bg-slate-50"
+                      : "border-emerald-200 bg-emerald-50/70"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-emerald-700 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white">
+                      MỚI · AI INTERVIEW
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs font-semibold leading-5 text-slate-800">
+                    AI Interview – Mô phỏng phỏng vấn tuyển dụng bằng AI, đánh
+                    giá câu trả lời và nhận báo cáo năng lực.
+                  </p>
+                  <p
+                    className={`mt-1.5 text-xs font-extrabold ${
+                      plan.id === "free"
+                        ? "text-slate-600"
+                        : "text-emerald-800"
+                    }`}
+                  >
+                    ✦ {plan.aiInterviewBenefit}
+                  </p>
+                </div>
+
+                <div className="my-6 h-px bg-slate-100" />
 
                 <p className="mb-4 text-sm font-bold text-slate-800">
                   Quyền lợi bao gồm
                 </p>
 
                 <ul className="flex-1 space-y-3">
-                  {plan.features.map((feature) => (
+                  {standardFeatures.map((feature) => (
                     <li
                       key={feature}
                       className="flex gap-3 text-sm leading-6 text-slate-600"
@@ -298,17 +277,17 @@ export default function MembershipPage() {
                 {userEmail ? (
                   isCurrentUserPlan ? (
                     <Link
-                      href="/candidate/dashboard"
+                      href="/ai-interview"
                       className="mt-5 inline-flex min-h-12 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-3 text-sm font-extrabold text-emerald-800 transition hover:bg-emerald-100"
                     >
-                      ✓ Đang sử dụng · Vào Dashboard
+                      ✓ Đang sử dụng · Vào AI Interview
                     </Link>
                   ) : plan.id === "free" ? (
                     <Link
-                      href="/candidate/dashboard"
+                      href="/ai-interview"
                       className="mt-5 inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-extrabold text-slate-700 transition hover:bg-slate-50"
                     >
-                      Vào không gian thành viên
+                      Trải nghiệm AI Interview
                     </Link>
                   ) : (
                     <button
@@ -344,14 +323,13 @@ export default function MembershipPage() {
 
         <div className="mx-auto mt-12 max-w-3xl rounded-2xl border border-amber-200 bg-amber-50 p-5 text-center">
           <p className="text-sm font-bold text-amber-900">
-            Thông tin kích hoạt gói thành viên
+            Thông tin về thanh toán & quyền lợi lịch sử
           </p>
 
           <p className="mt-1 text-sm leading-6 text-amber-800">
-            Trong giai đoạn Beta, cổng thanh toán tự động đang được hoàn thiện.
-            Thành viên cần nâng cấp gói STUDENT hoặc PRO sẽ được đội ngũ
-            D-CAREER hỗ trợ kích hoạt trực tiếp trên tài khoản mà chưa tự động
-            trừ phí trực tuyến.
+            Các gói đã kích hoạt trước đây giữ nguyên giá trị lịch sử và thời
+            hạn hiệu lực. Thành viên nâng cấp mới gói STUDENT hoặc PRO được mở
+            khóa đầy đủ quyền lợi <strong>D-CAREER AI Interview</strong>.
           </p>
         </div>
       </section>
@@ -370,7 +348,7 @@ export default function MembershipPage() {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-800">
-                  YÊU CẦU KÍCH HOẠT GÓI
+                  YÊU CẦU NÂNG CẤP THÀNH VIÊN
                 </span>
                 <h2 className="mt-3 text-2xl font-black text-slate-900">
                   Nâng cấp gói {selectedUpgrade.name}
@@ -391,21 +369,29 @@ export default function MembershipPage() {
               </p>
               <p className="mt-1">
                 <strong>Chu kỳ:</strong>{" "}
-                {billing === "monthly" ? "Theo tháng" : "Theo năm"} (
-                {money(
-                  billing === "monthly"
-                    ? selectedUpgrade.monthly
-                    : selectedUpgrade.yearly
-                )}
-                )
+                {billing === "monthly" ? "Theo tháng" : "Theo năm"}
+              </p>
+              <p className="mt-1">
+                <strong>Số tiền thanh toán:</strong>{" "}
+                <span className="font-extrabold text-emerald-800">
+                  {formatVnd(
+                    billing === "monthly"
+                      ? selectedUpgrade.monthly
+                      : selectedUpgrade.yearly
+                  )}
+                </span>
+              </p>
+              <p className="mt-1 text-xs text-emerald-800">
+                ✓ Bao gồm quyền sử dụng D-CAREER AI Interview theo quyền lợi
+                thành viên
               </p>
             </div>
 
             <p className="mt-4 text-sm leading-6 text-slate-600">
-              Hệ thống thanh toán trực tuyến đang trong giai đoạn thử nghiệm.
-              Bạn chỉ cần nhắn email tài khoản qua Zalo tư vấn để Quản trị viên
-              kích hoạt gói <strong>{selectedUpgrade.name}</strong> ngay lập
-              tức!
+              Nhắn tin xác nhận email tài khoản qua Zalo tư vấn để Quản trị viên
+              D-CAREER đối soát và kích hoạt gói{" "}
+              <strong>{selectedUpgrade.name}</strong> ngay trên tài khoản của
+              bạn.
             </p>
 
             <div className="mt-6 flex flex-col gap-3 sm:flex-row">

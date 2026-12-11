@@ -1,6 +1,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import {
+  BillingCycle,
+  getPlanPriceVnd,
+  MembershipPlanId,
+} from "@/lib/membership-plans";
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -323,6 +328,11 @@ export async function POST(request: NextRequest) {
       billingCycle as "monthly" | "yearly"
     );
 
+    const appliedPriceVnd = getPlanPriceVnd(
+      plan as MembershipPlanId,
+      billingCycle as BillingCycle
+    );
+
     const {
       data: subscription,
       error: insertError,
@@ -350,6 +360,7 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         message: `Đã cấp gói ${plan.toUpperCase()} thành công.`,
+        applied_price_vnd: appliedPriceVnd,
         subscription,
       },
       { status: 201 }

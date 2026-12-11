@@ -288,6 +288,9 @@ export default function Home() {
             <Link href="/career-mentor" className="cvision-nav-link">
               Career Mentor AI
             </Link>
+            <Link href="/ai-interview" className="cvision-nav-link">
+              AI Interview
+            </Link>
             <Link href="/membership" className="cvision-nav-link">
               Gói thành viên
             </Link>
@@ -340,6 +343,7 @@ export default function Home() {
                 ["Phân tích CV AI", "/ai-career"],
                 ["Trắc nghiệm hướng nghiệp RIASEC", "/career-discovery"],
                 ["Cố vấn Career Mentor AI", "/career-mentor"],
+                ["Luyện phỏng vấn AI Interview", "/ai-interview"],
                 ["Gói thành viên", "/membership"],
                 ["Dịch vụ thiết kế CV", "#services"],
                 ["Liên hệ & Doanh nghiệp", "#contact"],

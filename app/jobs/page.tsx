@@ -651,6 +651,13 @@ export default function PublicJobsPage() {
                 </section>
               </div>
 
+              <a
+                href={`/ai-interview?jobId=${selectedJob.id}`}
+                className="mt-5 block rounded-2xl border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-bold text-violet-700 hover:bg-violet-100"
+              >
+                🎙️ Luyện phỏng vấn vị trí này với AI →
+              </a>
+
               <div className="my-7 border-t border-sky-100" />
 
               <div className="mb-5">
