@@ -1,5 +1,6 @@
-import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { generateAiText, getFriendlyAiError } from "@/lib/ai-provider";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 type DimensionScore = {
   key: string;
@@ -23,39 +24,68 @@ function cleanStringArray(value: unknown, maxItems = 8): string[] {
 }
 
 function parseJson(raw: string): unknown {
-  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "");
+  const cleaned = raw
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "");
   try {
     return JSON.parse(cleaned);
   } catch {
     const start = cleaned.indexOf("{");
     const end = cleaned.lastIndexOf("}");
-    if (start < 0 || end <= start) throw new Error("AI không trả về JSON hợp lệ.");
+    if (start < 0 || end <= start) {
+      throw new Error("AI_RESPONSE_INVALID_JSON");
+    }
     return JSON.parse(cleaned.slice(start, end + 1));
   }
 }
 
 function normalizeReport(value: unknown) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("Cấu trúc báo cáo AI không hợp lệ.");
+    throw new Error("AI_RESPONSE_INVALID_JSON");
   }
   const item = value as Record<string, unknown>;
   const suitableFields = Array.isArray(item.suitableFields)
-    ? item.suitableFields.slice(0, 6).map((entry) => {
-        const row = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;
-        return { name: cleanText(row.name, 160), reason: cleanText(row.reason, 700) };
-      }).filter((row) => row.name && row.reason)
+    ? item.suitableFields
+        .slice(0, 6)
+        .map((entry) => {
+          const row = (
+            entry && typeof entry === "object" ? entry : {}
+          ) as Record<string, unknown>;
+          return {
+            name: cleanText(row.name, 160),
+            reason: cleanText(row.reason, 700),
+          };
+        })
+        .filter((row) => row.name && row.reason)
     : [];
   const careerIdeas = Array.isArray(item.careerIdeas)
-    ? item.careerIdeas.slice(0, 6).map((entry) => {
-        const row = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;
-        return { title: cleanText(row.title, 160), reason: cleanText(row.reason, 700) };
-      }).filter((row) => row.title && row.reason)
+    ? item.careerIdeas
+        .slice(0, 6)
+        .map((entry) => {
+          const row = (
+            entry && typeof entry === "object" ? entry : {}
+          ) as Record<string, unknown>;
+          return {
+            title: cleanText(row.title, 160),
+            reason: cleanText(row.reason, 700),
+          };
+        })
+        .filter((row) => row.title && row.reason)
     : [];
   const roadmap = Array.isArray(item.roadmap)
-    ? item.roadmap.slice(0, 4).map((entry) => {
-        const row = (entry && typeof entry === "object" ? entry : {}) as Record<string, unknown>;
-        return { stage: cleanText(row.stage, 120), actions: cleanStringArray(row.actions, 5) };
-      }).filter((row) => row.stage && row.actions.length)
+    ? item.roadmap
+        .slice(0, 4)
+        .map((entry) => {
+          const row = (
+            entry && typeof entry === "object" ? entry : {}
+          ) as Record<string, unknown>;
+          return {
+            stage: cleanText(row.stage, 120),
+            actions: cleanStringArray(row.actions, 5),
+          };
+        })
+        .filter((row) => row.stage && row.actions.length)
     : [];
 
   const report = {
@@ -65,22 +95,32 @@ function normalizeReport(value: unknown) {
     careerIdeas,
     developmentAreas: cleanStringArray(item.developmentAreas, 6),
     roadmap,
-    note: cleanText(item.note, 800) || "Kết quả chỉ mang tính tham khảo và cần được đối chiếu với trải nghiệm thực tế.",
+    note:
+      cleanText(item.note, 800) ||
+      "Kết quả chỉ mang tính tham khảo và cần được đối chiếu với trải nghiệm thực tế.",
   };
 
-  if (!report.profileSummary || report.strengths.length === 0 || suitableFields.length === 0 || roadmap.length === 0) {
-    throw new Error("Báo cáo AI còn thiếu nội dung bắt buộc. Vui lòng thử lại.");
+  if (
+    !report.profileSummary ||
+    report.strengths.length === 0 ||
+    suitableFields.length === 0 ||
+    roadmap.length === 0
+  ) {
+    throw new Error("AI_RESPONSE_INVALID_JSON");
   }
   return report;
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) {
+    const rate = checkRateLimit(request, "ai-career-discovery", 10, 60_000);
+    if (!rate.allowed) {
       return NextResponse.json(
-        { success: false, error: "Máy chủ chưa cấu hình GEMINI_API_KEY." },
-        { status: 500 }
+        {
+          success: false,
+          error: `Bạn tạo báo cáo hơi nhanh. Vui lòng đợi ${rate.retryAfterSeconds} giây rồi thử lại.`,
+        },
+        { status: 429 }
       );
     }
 
@@ -92,20 +132,38 @@ export async function POST(request: NextRequest) {
     const topDimensions = body?.topDimensions as DimensionScore[] | undefined;
     const answers = body?.answers;
 
-    if (!scores || !topDimensions || !Array.isArray(topDimensions) || topDimensions.length < 3 ||
-        !Array.isArray(answers) || answers.length !== 12) {
+    if (
+      !scores ||
+      !topDimensions ||
+      !Array.isArray(topDimensions) ||
+      topDimensions.length < 3 ||
+      !Array.isArray(answers) ||
+      answers.length !== 12
+    ) {
       return NextResponse.json(
-        { success: false, error: "Dữ liệu bài kiểm tra chưa đầy đủ. Vui lòng làm lại bài kiểm tra." },
+        {
+          success: false,
+          error:
+            "Dữ liệu bài kiểm tra chưa đầy đủ. Vui lòng làm lại bài kiểm tra.",
+        },
         { status: 400 }
       );
     }
 
-    const validScores = Object.entries(scores).every(([, score]) =>
-      typeof score === "number" && Number.isFinite(score) && score >= 0 && score <= 100
+    const validScores = Object.entries(scores).every(
+      ([, score]) =>
+        typeof score === "number" &&
+        Number.isFinite(score) &&
+        score >= 0 &&
+        score <= 100
     );
-    const validAnswers = answers.every((answer: any) =>
-      answer && typeof answer.question === "string" &&
-      Number.isInteger(answer.score) && answer.score >= 1 && answer.score <= 5
+    const validAnswers = answers.every(
+      (answer: { question?: unknown; score?: unknown }) =>
+        answer &&
+        typeof answer.question === "string" &&
+        Number.isInteger(answer.score) &&
+        Number(answer.score) >= 1 &&
+        Number(answer.score) <= 5
     );
     if (!validScores || !validAnswers) {
       return NextResponse.json(
@@ -119,11 +177,13 @@ export async function POST(request: NextRequest) {
       name: cleanText(item?.name, 100),
       score: Math.max(0, Math.min(100, Number(item?.score) || 0)),
       description: cleanText(item?.description, 700),
-      fields: Array.isArray(item?.fields) ? item.fields.filter((x) => typeof x === "string").slice(0, 8) : [],
+      fields: Array.isArray(item?.fields)
+        ? item.fields.filter((x) => typeof x === "string").slice(0, 8)
+        : [],
     }));
 
     const prompt = `
-Bạn là chuyên gia hướng nghiệp cho học sinh THCS, THPT, sinh viên và người mới đi làm tại Việt Nam.
+Bạn là chuyên gia hướng nghiệp của D-CAREER dành cho học sinh THCS, THPT, sinh viên và người mới đi làm tại Việt Nam.
 Hãy tạo báo cáo định hướng nghề nghiệp bằng tiếng Việt, dễ hiểu, thực tế, khích lệ nhưng không tâng bốc.
 Đây là kết quả tự đánh giá theo 6 nhóm xu hướng RIASEC, KHÔNG phải bài kiểm tra tâm lý chuẩn hóa hay đo năng lực.
 Không kết luận người dùng chắc chắn phù hợp/không phù hợp với một nghề. Không chẩn đoán tính cách.
@@ -153,57 +213,27 @@ Chỉ trả JSON hợp lệ theo cấu trúc:
 }
 Yêu cầu số lượng: suitableFields 4-6; careerIdeas 4-6; roadmap 3 giai đoạn; mỗi giai đoạn 2-4 hành động.
 `;
-    const ai = new GoogleGenAI({ apiKey });
-    const model = process.env.CAREER_DISCOVERY_MODEL || process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    const response = await ai.models.generateContent({
-      model,
-      contents: prompt,
-      config: {
-        temperature: 0.35,
-        responseMimeType: "application/json",
-      },
+
+    const aiResult = await generateAiText(prompt, {
+      jsonMode: true,
+      temperature: 0.35,
+      preferredModel: process.env.CAREER_DISCOVERY_MODEL,
     });
 
-    if (!response.text) throw new Error("AI chưa trả về nội dung báo cáo.");
-    const report = normalizeReport(parseJson(response.text));
+    const report = normalizeReport(parseJson(aiResult.text));
     return NextResponse.json({ success: true, report });
   } catch (error) {
-    const err = error as {
-      message?: string;
-      status?: number;
-      statusText?: string;
-      error?: unknown;
-      response?: {
-        status?: number;
-        statusText?: string;
-        data?: unknown;
-      };
-    };
-
-    // Ghi log chi tiết ở phía máy chủ để xác định đúng lỗi từ Gemini.
-    // Không trả API key hoặc dữ liệu nhạy cảm về trình duyệt.
-    console.error("[D-CAREER] Career Discovery AI error:", {
-      message: err?.message || "Lỗi không xác định.",
-      status: err?.status ?? err?.response?.status,
-      statusText: err?.statusText ?? err?.response?.statusText,
-      details: err?.error ?? err?.response?.data,
-    });
-
-    const message = err?.message || "Lỗi không xác định.";
-    const status = err?.status ?? err?.response?.status;
-    const overloaded =
-      status === 429 ||
-      status === 503 ||
-      /429|503|UNAVAILABLE|RESOURCE_EXHAUSTED|overloaded|high demand|quota/i.test(message);
-
+    console.error("[D-CAREER] Career Discovery AI error:", error);
+    const friendly = getFriendlyAiError(
+      error,
+      "AI đang bận hoặc tạm thời chạm giới hạn yêu cầu. Bạn hãy đợi ít phút rồi bấm thử lại nhé."
+    );
     return NextResponse.json(
       {
         success: false,
-        error: overloaded
-          ? "AI đang bận hoặc đã chạm giới hạn yêu cầu. Bạn hãy đợi một chút rồi thử lại."
-          : "Chưa thể tạo báo cáo AI lúc này. Vui lòng thử lại sau.",
+        error: friendly.message,
       },
-      { status: overloaded ? 503 : 500 }
+      { status: friendly.status }
     );
   }
 }

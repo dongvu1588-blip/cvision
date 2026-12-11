@@ -55,8 +55,8 @@ export default function ResetPasswordPage() {
 
     if (loading) return;
 
-    if (password.length < 6) {
-      alert("Mật khẩu phải có ít nhất 6 ký tự.");
+    if (password.length < 8) {
+      alert("Mật khẩu phải có ít nhất 8 ký tự.");
       return;
     }
 
@@ -100,7 +100,7 @@ export default function ResetPasswordPage() {
           </div>
 
           <p className="mt-5 text-xs font-bold uppercase tracking-[0.2em] text-sky-500">
-            D-CAREER Admin Portal
+            D-CAREER Account Recovery
           </p>
 
           <h1 className="mt-3 text-3xl font-black text-slate-800">
@@ -140,11 +140,11 @@ export default function ResetPasswordPage() {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Nhập mật khẩu mới"
+                placeholder="Nhập mật khẩu mới (ít nhất 8 ký tự)"
                 className="w-full rounded-xl border border-sky-100 bg-sky-50/50 px-4 py-3.5 text-slate-700 outline-none focus:border-sky-400 focus:bg-white focus:ring-4 focus:ring-sky-100"
               />
             </div>
@@ -156,7 +156,7 @@ export default function ResetPasswordPage() {
               <input
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

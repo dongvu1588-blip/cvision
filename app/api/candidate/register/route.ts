@@ -1,29 +1,19 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-
-function getClients() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  const service = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !anon || !service) {
-    throw new Error("Supabase environment variables are missing.");
-  }
-
-  const publicClient = createClient(url, anon, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const adminClient = createClient(url, service, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  return { publicClient, adminClient };
-}
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getAnonSupabase, getServiceSupabase } from "@/lib/server-auth";
 
 export async function POST(request: NextRequest) {
   try {
+    const rate = checkRateLimit(request, "candidate-register", 8, 10 * 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Bạn gửi yêu cầu đăng ký quá nhiều lần. Vui lòng đợi ${rate.retryAfterSeconds} giây rồi thử lại.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const body = await request.json();
 
     const fullName = String(body.fullName ?? "").trim().slice(0, 200);
@@ -32,7 +22,10 @@ export async function POST(request: NextRequest) {
 
     if (!fullName || !email || password.length < 8) {
       return NextResponse.json(
-        { error: "Vui lòng nhập họ tên, email hợp lệ và mật khẩu ít nhất 8 ký tự." },
+        {
+          error:
+            "Vui lòng nhập họ tên, email hợp lệ và mật khẩu ít nhất 8 ký tự.",
+        },
         { status: 400 }
       );
     }
@@ -44,7 +37,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { publicClient, adminClient } = getClients();
+    const publicClient = getAnonSupabase();
+    const adminClient = getServiceSupabase();
 
     const { data, error } = await publicClient.auth.signUp({
       email,
@@ -55,10 +49,18 @@ export async function POST(request: NextRequest) {
     });
 
     if (error) {
-      return NextResponse.json(
-        { error: error.message },
-        { status: 400 }
-      );
+      const lower = error.message.toLowerCase();
+      if (lower.includes("already") || lower.includes("registered")) {
+        return NextResponse.json(
+          {
+            error:
+              "Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.",
+          },
+          { status: 409 }
+        );
+      }
+
+      return NextResponse.json({ error: error.message }, { status: 400 });
     }
 
     if (!data.user) {
@@ -68,50 +70,47 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Phát hiện trường hợp email đã tồn tại.
     if (data.user.identities?.length === 0) {
       return NextResponse.json(
-        { error: "Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác." },
+        {
+          error:
+            "Email này đã được đăng ký. Vui lòng đăng nhập hoặc sử dụng email khác.",
+        },
         { status: 409 }
       );
     }
 
-    // Xác minh User thực sự tồn tại trong Supabase Auth.
     const { data: authUser, error: authError } =
       await adminClient.auth.admin.getUserById(data.user.id);
 
     if (authError || !authUser.user) {
       return NextResponse.json(
-        { error: "Không tìm thấy tài khoản trong hệ thống xác thực. Vui lòng thử lại." },
+        {
+          error:
+            "Không tìm thấy tài khoản trong hệ thống xác thực. Vui lòng thử lại.",
+        },
         { status: 500 }
       );
     }
 
-    // Tạo hồ sơ ứng viên bằng đúng ID từ Auth.
-    const { error: profileError } = await adminClient
-      .from("profiles")
-      .upsert(
-        {
-          id: authUser.user.id,
-          full_name: fullName,
-          role: "candidate",
-        },
-        { onConflict: "id" }
-      );
+    const { error: profileError } = await adminClient.from("profiles").upsert(
+      {
+        id: authUser.user.id,
+        full_name: fullName,
+        role: "candidate",
+      },
+      { onConflict: "id" }
+    );
 
     if (profileError) {
-      console.error("Candidate profile creation failed:", {
-        code: profileError.code,
-        message: profileError.message,
-        details: profileError.details,
-        hint: profileError.hint,
-      });
+      console.error("Candidate profile creation failed:", profileError);
+      await adminClient.auth.admin
+        .deleteUser(authUser.user.id)
+        .catch(() => undefined);
 
       return NextResponse.json(
         {
-          error: `Không tạo được hồ sơ tài khoản: ${profileError.message}`,
-          code: profileError.code,
-          details: profileError.details,
+          error: "Không tạo được hồ sơ tài khoản. Vui lòng thử lại sau.",
         },
         { status: 500 }
       );
@@ -121,18 +120,15 @@ export async function POST(request: NextRequest) {
       success: true,
       requiresEmailConfirmation: !data.session,
       message: data.session
-        ? "Đăng ký thành công. Bạn có thể đăng nhập."
+        ? "Đăng ký thành công. Bạn có thể đăng nhập ngay."
         : "Đăng ký thành công. Vui lòng kiểm tra email để xác nhận tài khoản.",
     });
-
   } catch (error) {
     console.error("Candidate registration error:", error);
 
     return NextResponse.json(
       {
-        error: error instanceof Error
-          ? error.message
-          : "Có lỗi máy chủ.",
+        error: "Có lỗi máy chủ khi tạo tài khoản. Vui lòng thử lại.",
       },
       { status: 500 }
     );

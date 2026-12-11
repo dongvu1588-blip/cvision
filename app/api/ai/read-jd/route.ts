@@ -1,6 +1,7 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenAI } from "@google/genai";
+import { generateAiText, getFriendlyAiError } from "@/lib/ai-provider";
+import { cleanJobString } from "@/lib/job-utils";
+import { verifyStaffRequest } from "@/lib/server-auth";
 
 export const maxDuration = 60;
 
@@ -16,7 +17,7 @@ type ExtractedJob = {
 };
 
 function cleanText(value: unknown): string {
-  if (typeof value === "string") return value.trim();
+  if (typeof value === "string") return cleanJobString(value);
   if (typeof value === "number") return String(value);
   return "";
 }
@@ -46,7 +47,7 @@ function parseAIResponse(raw: string): unknown {
     }
 
     if (start === -1) {
-      throw new Error("AI không trả về dữ liệu JSON hợp lệ.");
+      throw new Error("AI_RESPONSE_INVALID_JSON");
     }
 
     const opening = text[start];
@@ -54,7 +55,7 @@ function parseAIResponse(raw: string): unknown {
     const end = text.lastIndexOf(closing);
 
     if (end <= start) {
-      throw new Error("Dữ liệu AI trả về chưa đầy đủ.");
+      throw new Error("AI_RESPONSE_INVALID_JSON");
     }
 
     return JSON.parse(text.slice(start, end + 1));
@@ -81,68 +82,42 @@ function normalizeJobs(data: unknown): ExtractedJob[] {
   return items
     .filter(
       (item): item is Record<string, unknown> =>
-        !!item &&
-        typeof item === "object" &&
-        !Array.isArray(item)
+        !!item && typeof item === "object" && !Array.isArray(item)
     )
     .map((item) => ({
       title: cleanText(
-        item.title ??
-        item.position ??
-        item.job_title ??
-        item.jobTitle
+        item.title ?? item.position ?? item.job_title ?? item.jobTitle
       ),
-
       company: cleanText(
         item.company ??
-        item.company_name ??
-        item.companyName ??
-        item.employer
+          item.company_name ??
+          item.companyName ??
+          item.employer
       ),
-
       location: cleanText(
-        item.location ??
-        item.job_location ??
-        item.work_location
+        item.location ?? item.job_location ?? item.work_location
       ),
-
-      salary: cleanText(
-        item.salary ??
-        item.salary_range ??
-        item.income
-      ),
-
+      salary: cleanText(item.salary ?? item.salary_range ?? item.income),
       description: cleanText(
-        item.description ??
-        item.job_description ??
-        item.responsibilities
+        item.description ?? item.job_description ?? item.responsibilities
       ),
-
       requirements: cleanText(
-        item.requirements ??
-        item.job_requirements ??
-        item.qualifications
+        item.requirements ?? item.job_requirements ?? item.qualifications
       ),
     }))
-    .filter(
-      (job) =>
-        !!job.title ||
-        !!job.description ||
-        !!job.requirements
-    );
+    .filter((job) => !!job.title || !!job.description || !!job.requirements);
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
+    const staff = await verifyStaffRequest(request, ["admin", "recruiter"]);
+    if (!staff.ok) {
       return NextResponse.json(
         {
           success: false,
-          error: "Chưa cấu hình GEMINI_API_KEY trên máy chủ.",
+          error: staff.error,
         },
-        { status: 500 }
+        { status: staff.status }
       );
     }
 
@@ -194,8 +169,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-
     const prompt = `
 Bạn là chuyên gia tuyển dụng và phân tích tài liệu JD.
 
@@ -228,43 +201,17 @@ CHỈ TRẢ VỀ JSON theo cấu trúc:
 }
 `;
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: [
-        {
-          role: "user",
-          parts: [
-            {
-              inlineData: {
-                mimeType: "application/pdf",
-                data: buffer.toString("base64"),
-              },
-            },
-            {
-              text: prompt,
-            },
-          ],
-        },
-      ],
-      config: {
-        temperature: 0.1,
-        responseMimeType: "application/json",
+    const aiResult = await generateAiText(prompt, {
+      file: {
+        base64: buffer.toString("base64"),
+        fileName: file.name,
+        mimeType: "application/pdf",
       },
+      jsonMode: true,
+      temperature: 0.1,
     });
 
-    const responseText = response.text;
-
-    if (!responseText) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "AI không trả về kết quả. Vui lòng thử lại.",
-        },
-        { status: 502 }
-      );
-    }
-
-    const parsed = parseAIResponse(responseText);
+    const parsed = parseAIResponse(aiResult.text);
     const jobs = normalizeJobs(parsed);
 
     if (jobs.length === 0) {
@@ -287,18 +234,16 @@ CHỈ TRẢ VỀ JSON theo cấu trúc:
     });
   } catch (error) {
     console.error("AI READ JD ERROR:", error);
-
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Lỗi không xác định.";
-
+    const friendly = getFriendlyAiError(
+      error,
+      "Không thể phân tích file PDF JD lúc này. Vui lòng thử lại sau."
+    );
     return NextResponse.json(
       {
         success: false,
-        error: `Không thể phân tích PDF: ${message}`,
+        error: friendly.message,
       },
-      { status: 500 }
+      { status: friendly.status }
     );
   }
 }

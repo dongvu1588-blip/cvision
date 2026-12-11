@@ -154,11 +154,22 @@ export default function JobsPage() {
 
     setAnalyzingJd(true);
     try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.access_token) {
+        throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+      }
+
       const body = new FormData();
       body.append("file", jdPdfFile);
 
       const response = await fetch("/api/ai/read-jd", {
         method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+        },
         body,
       });
 

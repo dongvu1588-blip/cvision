@@ -162,6 +162,11 @@ export default function CandidatesPage() {
       return;
     }
 
+    if (profile.role === "candidate") {
+      router.replace("/candidate/dashboard");
+      return;
+    }
+
     setCurrentRole(profile.role || "");
     setCurrentName(profile.full_name || user.email || "Nhân viên");
   }
@@ -311,11 +316,21 @@ export default function CandidatesPage() {
     setAiReadError("");
 
     try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      const headers: HeadersInit = {};
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+
       const body = new FormData();
       body.append("file", cvFile);
 
       const response = await fetch("/api/ai/read-cv", {
         method: "POST",
+        headers,
         body,
       });
 
@@ -527,9 +542,20 @@ export default function CandidatesPage() {
 
         if (possibleMatches.length > 0) {
           try {
+            const {
+              data: { session },
+            } = await supabase.auth.getSession();
+
+            const headers: Record<string, string> = {
+              "Content-Type": "application/json",
+            };
+            if (session?.access_token) {
+              headers.Authorization = `Bearer ${session.access_token}`;
+            }
+
             const response = await fetch("/api/ai/check-duplicate", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers,
               body: JSON.stringify({
                 candidate: {
                   full_name: name,

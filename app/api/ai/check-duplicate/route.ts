@@ -1,6 +1,6 @@
-
-import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import { generateAiText, getFriendlyAiError } from "@/lib/ai-provider";
+import { verifyStaffRequest } from "@/lib/server-auth";
 
 type CandidateInfo = {
   id?: string;
@@ -21,7 +21,10 @@ type CandidateInfo = {
 
 function cleanText(value: unknown, maxLength = 1500): string {
   if (Array.isArray(value)) {
-    return value.map((item) => String(item)).join(", ").slice(0, maxLength);
+    return value
+      .map((item) => String(item))
+      .join(", ")
+      .slice(0, maxLength);
   }
 
   if (value === null || value === undefined) {
@@ -55,17 +58,15 @@ function sanitizeCandidate(candidate: CandidateInfo) {
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-
-    if (!apiKey) {
+    const staff = await verifyStaffRequest(request, ["admin", "recruiter"]);
+    if (!staff.ok) {
       return NextResponse.json(
-        { error: "Chưa cấu hình GEMINI_API_KEY." },
-        { status: 500 }
+        { success: false, error: staff.error },
+        { status: staff.status }
       );
     }
 
     const body = await request.json();
-
     const candidate = body?.candidate as CandidateInfo;
     const existingCandidates = body?.existingCandidates;
 
@@ -87,7 +88,6 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Giới hạn 20 hồ sơ trong mỗi lần kiểm tra.
     const limitedCandidates = existingCandidates
       .filter(
         (item: CandidateInfo) =>
@@ -105,19 +105,12 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Chỉ gửi thông tin cần thiết cho AI.
-    // Không gửi số điện thoại hoặc email.
     const newCandidate = sanitizeCandidate(candidate);
-
-    const oldCandidates = limitedCandidates.map(
-      (item: CandidateInfo) => sanitizeCandidate(item)
+    const oldCandidates = limitedCandidates.map((item: CandidateInfo) =>
+      sanitizeCandidate(item)
     );
 
-    const ai = new GoogleGenAI({ apiKey });
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: `
+    const prompt = `
 Bạn là chuyên gia kiểm tra dữ liệu ứng viên của hệ thống D-CAREER.
 
 NHIỆM VỤ:
@@ -131,7 +124,6 @@ DANH SÁCH ỨNG VIÊN ĐÃ CÓ:
 ${JSON.stringify(oldCandidates)}
 
 NGUYÊN TẮC PHÂN TÍCH:
-
 1. Không kết luận trùng chỉ vì hai người có cùng họ tên.
 2. Chú ý tên có dấu và không dấu, tên viết khác thứ tự hoặc có sai khác nhỏ.
 3. So sánh năm sinh, tỉnh thành, địa chỉ và học vấn.
@@ -144,7 +136,6 @@ NGUYÊN TẮC PHÂN TÍCH:
 10. Không có quyền xóa, sửa hoặc thay đổi dữ liệu ứng viên.
 
 THANG ĐIỂM:
-
 - 85 đến 100: high - Khả năng trùng cao, có nhiều thông tin tương đồng.
 - 65 đến 84: medium - Có dấu hiệu tương đồng nhưng cần người kiểm tra.
 - Dưới 65: Không đưa vào kết quả.
@@ -156,7 +147,6 @@ YÊU CẦU:
 - Không trả về hồ sơ không có trong danh sách.
 
 CHỈ TRẢ VỀ JSON THEO CẤU TRÚC:
-
 {
   "duplicates": [
     {
@@ -171,31 +161,15 @@ CHỈ TRẢ VỀ JSON THEO CẤU TRÚC:
     }
   ]
 }
-`,
-      config: {
-        responseMimeType: "application/json",
-      },
+`;
+
+    const aiResult = await generateAiText(prompt, {
+      jsonMode: true,
+      temperature: 0.1,
     });
 
-    const rawText = response.text || "";
-
-    const cleaned = rawText
-      .trim()
-      .replace(/^```(?:json)?\s*/i, "")
-      .replace(/\s*```$/, "");
-
-    const start = cleaned.indexOf("{");
-    const end = cleaned.lastIndexOf("}");
-
-    if (start === -1 || end === -1) {
-      throw new Error("AI không trả về JSON hợp lệ.");
-    }
-
-    const result = JSON.parse(cleaned.slice(start, end + 1));
-
-    const validIds = new Set(
-      oldCandidates.map((item) => item.id)
-    );
+    const result = JSON.parse(aiResult.text);
+    const oldMap = new Map(oldCandidates.map((item) => [item.id, item]));
 
     const duplicates = Array.isArray(result.duplicates)
       ? result.duplicates
@@ -210,7 +184,7 @@ CHỈ TRẢ VỀ JSON THEO CẤU TRÚC:
 
               return (
                 typeof item.candidate_id === "string" &&
-                validIds.has(item.candidate_id) &&
+                oldMap.has(item.candidate_id) &&
                 Number.isFinite(score) &&
                 score >= 65 &&
                 (item.level === "high" || item.level === "medium")
@@ -225,6 +199,8 @@ CHỈ TRẢ VỀ JSON THEO CẤU TRÚC:
               reasons?: unknown;
             }) => ({
               candidate_id: item.candidate_id,
+              candidate_name:
+                oldMap.get(item.candidate_id)?.full_name || "Ứng viên đã có",
               match_score: Math.max(
                 0,
                 Math.min(100, Math.round(Number(item.match_score)))
@@ -232,9 +208,7 @@ CHỈ TRẢ VỀ JSON THEO CẤU TRÚC:
               level: item.level,
               reasons: Array.isArray(item.reasons)
                 ? item.reasons
-                    .filter(
-                      (reason: unknown) => typeof reason === "string"
-                    )
+                    .filter((reason: unknown) => typeof reason === "string")
                     .slice(0, 5)
                 : [],
             })
@@ -247,16 +221,16 @@ CHỈ TRẢ VỀ JSON THEO CẤU TRÚC:
     });
   } catch (error) {
     console.error("AI duplicate check error:", error);
-
+    const friendly = getFriendlyAiError(
+      error,
+      "Không thể kiểm tra CV trùng lặp lúc này."
+    );
     return NextResponse.json(
       {
         success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Không thể kiểm tra CV trùng lặp.",
+        error: friendly.message,
       },
-      { status: 500 }
+      { status: friendly.status }
     );
   }
 }

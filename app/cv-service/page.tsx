@@ -392,7 +392,7 @@ export default function CVServicePage() {
               {/* 2. PHOTO */}
               <section className="space-y-4">
                 <h3 className="border-b border-sky-100 pb-3 text-lg font-extrabold text-sky-700">
-                  01. Ảnh CV <span className="text-red-500">*</span>
+                  02. Ảnh CV <span className="text-red-500">*</span>
                 </h3>
                 <p className="text-sm leading-6 text-slate-500">
                   Chọn ảnh nghiêm túc, gọn gàng, thần thái tự tin. Trang phục lịch sự, ưu tiên áo có cổ hoặc phong cách công sở. Ảnh rõ nét sẽ giúp CV chuyên nghiệp hơn.

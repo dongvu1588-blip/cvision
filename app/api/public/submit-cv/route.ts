@@ -1,5 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getServiceSupabase, verifyBearerUser } from "@/lib/server-auth";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const CONSENT_POLICY_VERSION = "1.0";
@@ -54,24 +55,36 @@ export async function POST(request: NextRequest) {
   let uploadedPath: string | null = null;
   let insertedCandidateId: string | null = null;
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const rate = checkRateLimit(request, "public-submit-cv", 6, 10 * 60_000);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: `Bạn đã gửi CV nhiều lần liên tiếp. Vui lòng đợi ${rate.retryAfterSeconds} giây rồi thử lại.`,
+      },
+      { status: 429 }
+    );
+  }
 
-  if (!supabaseUrl || !serviceRoleKey) {
+  let supabase;
+  try {
+    supabase = getServiceSupabase();
+  } catch {
     return NextResponse.json(
       { success: false, error: "Máy chủ chưa cấu hình Supabase." },
       { status: 500 }
     );
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
-
   try {
+    let uploadedByUserId: string | null = null;
+    if (request.headers.get("authorization")) {
+      const auth = await verifyBearerUser(request);
+      if (auth.authenticated) {
+        uploadedByUserId = auth.user.id;
+      }
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
     const candidateRaw = formData.get("candidate");
@@ -132,12 +145,9 @@ export async function POST(request: NextRequest) {
 
     const bytes = Buffer.from(await file.arrayBuffer());
 
-    // Kiểm tra chữ ký đối với một số định dạng phổ biến.
-    // Không dùng file.type do trình duyệt cung cấp làm căn cứ duy nhất.
     if (
       extension === "pdf" &&
-      (bytes.length < 5 ||
-        bytes.subarray(0, 5).toString("ascii") !== "%PDF-")
+      (bytes.length < 5 || bytes.subarray(0, 5).toString("ascii") !== "%PDF-")
     ) {
       return NextResponse.json(
         { success: false, error: "Nội dung file không đúng định dạng PDF." },
@@ -150,7 +160,10 @@ export async function POST(request: NextRequest) {
       !(bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff)
     ) {
       return NextResponse.json(
-        { success: false, error: "Nội dung file không đúng định dạng JPG/JPEG." },
+        {
+          success: false,
+          error: "Nội dung file không đúng định dạng JPG/JPEG.",
+        },
         { status: 400 }
       );
     }
@@ -176,8 +189,27 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    let candidate: Record<string, unknown>;
+    // Kiểm tra chữ ký ZIP (PK\x03\x04) cho các định dạng Office Open XML (docx, xlsx, pptx).
+    if (
+      ["docx", "xlsx", "pptx"].includes(extension) &&
+      (bytes.length < 4 ||
+        !(
+          bytes[0] === 0x50 &&
+          bytes[1] === 0x4b &&
+          bytes[2] === 0x03 &&
+          bytes[3] === 0x04
+        ))
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Nội dung file không đúng định dạng ${extension.toUpperCase()}.`,
+        },
+        { status: 400 }
+      );
+    }
 
+    let candidate: Record<string, unknown>;
     try {
       candidate = JSON.parse(candidateRaw);
     } catch {
@@ -202,7 +234,6 @@ export async function POST(request: NextRequest) {
     }
 
     const fullName = text(candidate.full_name, 200);
-
     if (!fullName) {
       return NextResponse.json(
         {
@@ -214,9 +245,7 @@ export async function POST(request: NextRequest) {
     }
 
     const safeFileName = getSafeFileName(file.name);
-
-    uploadedPath =
-      `public-ai/${Date.now()}-${crypto.randomUUID()}-${safeFileName}`;
+    uploadedPath = `public-ai/${Date.now()}-${crypto.randomUUID()}-${safeFileName}`;
 
     const { error: uploadError } = await supabase.storage
       .from("candidate-cvs")
@@ -226,9 +255,7 @@ export async function POST(request: NextRequest) {
       });
 
     if (uploadError) {
-      throw new Error(
-        `Không tải được CV lên kho lưu trữ: ${uploadError.message}`
-      );
+      throw new Error("Không tải được CV lên kho lưu trữ. Vui lòng thử lại.");
     }
 
     const birthYearRaw = text(candidate.birth_year, 10);
@@ -255,15 +282,12 @@ export async function POST(request: NextRequest) {
         candidate.latest_position || candidate.position,
         300
       ),
-      latest_company: text(
-        candidate.latest_company || candidate.company,
-        300
-      ),
+      latest_company: text(candidate.latest_company || candidate.company, 300),
       cv_url: uploadedPath,
       photo_url: null,
       source: "Public AI CV",
       status: "valid",
-      uploaded_by: null,
+      uploaded_by: uploadedByUserId,
     };
 
     const { data, error: insertError } = await supabase
@@ -273,9 +297,8 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (insertError) {
-      throw new Error(
-        `Không lưu được hồ sơ ứng viên: ${insertError.message}`
-      );
+      console.error("Candidate insert error:", insertError);
+      throw new Error("Không lưu được hồ sơ ứng viên. Vui lòng thử lại.");
     }
 
     insertedCandidateId = String(data.id);
@@ -292,9 +315,8 @@ export async function POST(request: NextRequest) {
       });
 
     if (consentError) {
-      throw new Error(
-        `Không ghi nhận được xác nhận đồng ý: ${consentError.message}`
-      );
+      console.error("Consent insert error:", consentError);
+      throw new Error("Không ghi nhận được xác nhận đồng ý. Vui lòng thử lại.");
     }
 
     return NextResponse.json({
@@ -308,10 +330,7 @@ export async function POST(request: NextRequest) {
     console.error("Public CV submission error:", error);
 
     if (insertedCandidateId) {
-      await supabase
-        .from("candidates")
-        .delete()
-        .eq("id", insertedCandidateId);
+      await supabase.from("candidates").delete().eq("id", insertedCandidateId);
     }
 
     if (uploadedPath) {

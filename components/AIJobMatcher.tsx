@@ -1,8 +1,10 @@
-
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { sanitizeAndDeduplicateJobs } from "@/lib/job-utils";
+import { saveLatestCvAnalysisHistory } from "@/lib/career-storage";
 
 type Candidate = {
   full_name: string | null;
@@ -60,6 +62,12 @@ function formatList(value: string[] | string | null | undefined) {
   return value.trim() || "Chưa cập nhật";
 }
 
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+}
+
 function planName(plan?: string) {
   switch (plan) {
     case "student":
@@ -100,14 +108,18 @@ export default function AIJobMatcher() {
   const [submitted, setSubmitted] = useState(false);
 
   const [plan, setPlan] = useState("free");
+  const [planEndAt, setPlanEndAt] = useState<string | null>(null);
+  const [isStaff, setIsStaff] = useState(false);
   const [cvQuota, setCvQuota] = useState<Quota | null>(null);
   const [jobQuota, setJobQuota] = useState<Quota | null>(null);
 
   useEffect(() => {
-    async function loadJobs() {
+    let active = true;
+
+    async function loadJobsAndPlan() {
       setLoadingJobs(true);
 
-      const { data, error } = await supabase
+      const jobsPromise = supabase
         .from("jobs")
         .select(
           "id, title, location, salary, description, requirements, status, companies(name)"
@@ -115,16 +127,48 @@ export default function AIJobMatcher() {
         .eq("status", "Đang tuyển")
         .order("created_at", { ascending: false });
 
-      if (error) {
-        setError("Không tải được việc làm: " + error.message);
+      const sessionPromise = supabase.auth.getSession();
+
+      const [{ data, error: jobsErr }, { data: sessionData }] =
+        await Promise.all([jobsPromise, sessionPromise]);
+
+      if (!active) return;
+
+      if (jobsErr) {
+        setError("Không tải được việc làm: " + jobsErr.message);
       } else {
-        setJobs((data || []) as unknown as Job[]);
+        setJobs(
+          sanitizeAndDeduplicateJobs((data || []) as unknown as Job[])
+        );
       }
 
       setLoadingJobs(false);
+
+      if (sessionData.session?.access_token) {
+        try {
+          const res = await fetch("/api/candidate/membership", {
+            headers: {
+              Authorization: `Bearer ${sessionData.session.access_token}`,
+            },
+            cache: "no-store",
+          });
+          const info = await res.json();
+          if (active && res.ok && info.success && info.membership) {
+            setPlan(info.membership.plan || "free");
+            setPlanEndAt(info.membership.end_at || null);
+            setIsStaff(info.role === "admin" || info.role === "recruiter");
+          }
+        } catch {
+          // Giữ mặc định FREE nếu chưa kết nối được
+        }
+      }
     }
 
-    loadJobs();
+    void loadJobsAndPlan();
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const MAX_FILE_SIZE = 20 * 1024 * 1024;
@@ -171,10 +215,7 @@ export default function AIJobMatcher() {
       return;
     }
 
-    if (
-      selectedFile.size === 0 ||
-      selectedFile.size > MAX_FILE_SIZE
-    ) {
+    if (selectedFile.size === 0 || selectedFile.size > MAX_FILE_SIZE) {
       setFile(null);
       setError("File phải lớn hơn 0 và không vượt quá 20 MB.");
       return;
@@ -197,9 +238,7 @@ export default function AIJobMatcher() {
     }
 
     if (jobs.length === 0) {
-      setError(
-        "Hiện chưa có tin tuyển dụng đang tuyển để đối chiếu."
-      );
+      setError("Hiện chưa có tin tuyển dụng đang tuyển để đối chiếu.");
       return;
     }
 
@@ -211,8 +250,6 @@ export default function AIJobMatcher() {
     setSubmitted(false);
 
     try {
-      // Lấy access token nếu người dùng đã đăng nhập.
-      // Khách chưa đăng nhập vẫn được sử dụng gói FREE.
       const {
         data: { session },
         error: sessionError,
@@ -224,8 +261,7 @@ export default function AIJobMatcher() {
         );
       }
 
-      const headers: HeadersInit = {};
-
+      const headers: Record<string, string> = {};
       if (session?.access_token) {
         headers.Authorization = `Bearer ${session.access_token}`;
       }
@@ -248,23 +284,18 @@ export default function AIJobMatcher() {
       }
 
       if (!readResponse.ok) {
-        throw new Error(
-          readResult.error || "AI không thể đọc file CV."
-        );
+        throw new Error(readResult.error || "AI không thể đọc file CV.");
       }
 
-      const extractedCandidate =
-        readResult.candidate as Candidate;
+      const extractedCandidate = readResult.candidate as Candidate;
 
       if (!extractedCandidate) {
-        throw new Error(
-          "AI chưa trích xuất được thông tin ứng viên."
-        );
+        throw new Error("AI chưa trích xuất được thông tin ứng viên.");
       }
 
       setCandidate(extractedCandidate);
 
-      // BƯỚC 2: Gửi thông tin ứng viên và danh sách việc làm cho AI.
+      // BƯỚC 2: Đối chiếu việc làm (máy chủ tự truy vấn & lọc công việc tối ưu).
       const matchResponse = await fetch("/api/ai/job-match", {
         method: "POST",
         headers: {
@@ -273,7 +304,6 @@ export default function AIJobMatcher() {
         },
         body: JSON.stringify({
           candidate: extractedCandidate,
-          jobs,
         }),
       });
 
@@ -293,14 +323,12 @@ export default function AIJobMatcher() {
       const aiResult = matchResult.result;
 
       if (!aiResult) {
-        throw new Error(
-          "AI không trả về kết quả phân tích."
-        );
+        throw new Error("AI không trả về kết quả phân tích.");
       }
 
       setSummary(aiResult.summary || "");
 
-      const recommendations = Array.isArray(
+      const recommendations: JobMatchResult[] = Array.isArray(
         aiResult.recommendations
       )
         ? aiResult.recommendations
@@ -308,36 +336,46 @@ export default function AIJobMatcher() {
 
       setMatches(recommendations);
 
-      // BƯỚC 3: Gửi CV và thông tin ứng viên về hệ thống D-CAREER.
-      setSubmitting(true);
+      saveLatestCvAnalysisHistory({
+        analyzedAt: new Date().toISOString(),
+        fileName: file.name,
+        fullName: extractedCandidate.full_name,
+        latestPosition: extractedCandidate.latest_position,
+        skills: Array.isArray(extractedCandidate.skills)
+          ? extractedCandidate.skills.slice(0, 12)
+          : extractedCandidate.skills
+            ? [extractedCandidate.skills]
+            : [],
+        matchedJobsCount: recommendations.length,
+      });
 
-      const submitForm = new FormData();
-      submitForm.append("file", file);
-      submitForm.append(
-        "candidate",
-        JSON.stringify(extractedCandidate)
-      );
-      submitForm.append("consent", "true");
-      submitForm.append("consent_policy_version", "1.0");
+      // BƯỚC 3: Gửi CV về hệ thống D-CAREER (chỉ áp dụng cho luồng ứng viên/khách).
+      if (!isStaff) {
+        setSubmitting(true);
 
-      const submitResponse = await fetch(
-        "/api/public/submit-cv",
-        {
+        const submitForm = new FormData();
+        submitForm.append("file", file);
+        submitForm.append("candidate", JSON.stringify(extractedCandidate));
+        submitForm.append("consent", "true");
+        submitForm.append("consent_policy_version", "1.0");
+
+        const submitResponse = await fetch("/api/public/submit-cv", {
           method: "POST",
+          headers,
           body: submitForm,
+        });
+
+        const submitResult = await submitResponse.json();
+
+        if (!submitResponse.ok || !submitResult.success) {
+          throw new Error(
+            submitResult.error ||
+              "AI đã phân tích nhưng chưa gửi được CV về D-CAREER."
+          );
         }
-      );
 
-      const submitResult = await submitResponse.json();
-
-      if (!submitResponse.ok || !submitResult.success) {
-        throw new Error(
-          submitResult.error ||
-            "AI đã phân tích nhưng chưa gửi được CV về D-CAREER."
-        );
+        setSubmitted(true);
       }
-
-      setSubmitted(true);
     } catch (err) {
       setError(
         err instanceof Error
@@ -367,7 +405,8 @@ export default function AIJobMatcher() {
           </h2>
 
           <p className="mt-1 text-sm text-slate-500">
-            Tải CV để AI tự động đọc hồ sơ và tìm vị trí phù hợp trong hệ thống.
+            Tải CV để AI tự động đọc hồ sơ, dịch thuật và đối chiếu vị trí phù
+            hợp trong hệ thống.
           </p>
         </div>
 
@@ -385,21 +424,32 @@ export default function AIJobMatcher() {
             <p className="text-xs font-medium text-slate-500">
               Gói thành viên hiện tại
             </p>
-            <p className="mt-1 text-lg font-extrabold text-violet-700">
-              {planName(plan)}
-            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <p className="text-lg font-extrabold text-violet-700">
+                {isStaff ? "INTERNAL STAFF (Không giới hạn)" : planName(plan)}
+              </p>
+              {planEndAt && (
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                  Hiệu lực đến{" "}
+                  {new Date(planEndAt).toLocaleDateString("vi-VN")}
+                </span>
+              )}
+            </div>
           </div>
 
-          <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-violet-700">
-            Hạn mức theo tháng
-          </span>
+          {!isStaff && (
+            <Link
+              href="/membership"
+              className="rounded-full border border-violet-200 bg-white px-3.5 py-1.5 text-xs font-bold text-violet-700 transition hover:bg-violet-100"
+            >
+              {plan === "free" ? "Nâng cấp gói ↗" : "Xem quyền lợi gói"}
+            </Link>
+          )}
         </div>
 
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border border-violet-100 bg-white p-3">
-            <p className="text-xs text-slate-500">
-              Phân tích CV
-            </p>
+            <p className="text-xs text-slate-500">Phân tích CV</p>
 
             {cvDisplay ? (
               <>
@@ -411,16 +461,16 @@ export default function AIJobMatcher() {
                 </p>
               </>
             ) : (
-              <p className="mt-1 text-xs text-slate-400">
-                Sẽ cập nhật sau khi sử dụng
+              <p className="mt-1 text-xs text-slate-500">
+                {isStaff
+                  ? "Không giới hạn lượt nội bộ"
+                  : `Áp dụng theo hạn mức tháng của gói ${planName(plan)}`}
               </p>
             )}
           </div>
 
           <div className="rounded-lg border border-violet-100 bg-white p-3">
-            <p className="text-xs text-slate-500">
-              Đề xuất việc làm
-            </p>
+            <p className="text-xs text-slate-500">Đề xuất việc làm</p>
 
             {jobDisplay ? (
               <>
@@ -432,8 +482,10 @@ export default function AIJobMatcher() {
                 </p>
               </>
             ) : (
-              <p className="mt-1 text-xs text-slate-400">
-                Sẽ cập nhật sau khi sử dụng
+              <p className="mt-1 text-xs text-slate-500">
+                {isStaff
+                  ? "Không giới hạn lượt nội bộ"
+                  : `Áp dụng theo hạn mức tháng của gói ${planName(plan)}`}
               </p>
             )}
           </div>
@@ -450,23 +502,21 @@ export default function AIJobMatcher() {
           </h3>
 
           <p className="mt-1 text-xs text-slate-500">
-            Hỗ trợ PDF, DOCX, XLSX, XLS, PPTX, JPG, PNG, WEBP, TXT, CSV, RTF · Tối đa 20 MB
+            Hỗ trợ PDF, DOCX, XLSX, XLS, PPTX, JPG, PNG, WEBP, TXT, CSV, RTF ·
+            Tối đa 20 MB
           </p>
         </div>
 
         <div className="mt-4 flex flex-col items-center gap-3">
           <label className="cursor-pointer rounded-xl bg-violet-600 px-5 py-3 text-sm font-bold text-white transition hover:bg-violet-700">
             📁 Chọn file CV
-
             <input
               type="file"
               accept={ACCEPTED_FILE_TYPES}
               className="hidden"
               disabled={loading}
               onChange={(e) => {
-                handleFileChange(
-                  e.target.files?.[0] || null
-                );
+                handleFileChange(e.target.files?.[0] || null);
                 e.currentTarget.value = "";
               }}
             />
@@ -479,7 +529,7 @@ export default function AIJobMatcher() {
                   📄 {file.name}
                 </p>
                 <p className="text-xs text-slate-400">
-                  {(file.size / 1024 / 1024).toFixed(2)} MB
+                  {formatFileSize(file.size)}
                 </p>
               </div>
 
@@ -516,8 +566,8 @@ export default function AIJobMatcher() {
           >
             Chính sách bảo mật D-CAREER
           </a>
-          . Tôi đồng ý để D-CAREER đọc, phân tích và lưu CV cùng thông tin liên hệ
-          của tôi nhằm tư vấn, giới thiệu việc làm và cho phép bộ phận tuyển dụng
+          . Tôi đồng ý để D-CAREER đọc, phân tích và lưu CV cùng thông tin liên
+          hệ nhằm tư vấn, giới thiệu việc làm và cho phép bộ phận tuyển dụng
           D-CAREER liên hệ khi phù hợp.
         </span>
       </label>
@@ -527,11 +577,7 @@ export default function AIJobMatcher() {
         type="button"
         onClick={analyzeCV}
         disabled={
-          loading ||
-          loadingJobs ||
-          !file ||
-          !consent ||
-          jobs.length === 0
+          loading || loadingJobs || !file || !consent || jobs.length === 0
         }
         className="mt-4 w-full rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:from-violet-700 hover:to-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
       >
@@ -568,7 +614,8 @@ export default function AIJobMatcher() {
             ✓ CV của bạn đã được gửi về D-CAREER thành công.
           </p>
           <p className="mt-1">
-            Bộ phận tuyển dụng sẽ kiểm tra hồ sơ và liên hệ nếu có vị trí phù hợp.
+            Bộ phận tuyển dụng sẽ kiểm tra hồ sơ và liên hệ nếu có vị trí phù
+            hợp.
           </p>
         </div>
       )}
@@ -615,9 +662,7 @@ export default function AIJobMatcher() {
             <div>
               <p className="text-xs text-slate-500">Địa điểm</p>
               <p className="font-medium text-slate-700">
-                {candidate.province ||
-                  candidate.address ||
-                  "Chưa cập nhật"}
+                {candidate.province || candidate.address || "Chưa cập nhật"}
               </p>
             </div>
 
@@ -629,9 +674,7 @@ export default function AIJobMatcher() {
             </div>
 
             <div className="sm:col-span-2">
-              <p className="text-xs text-slate-500">
-                Vị trí gần nhất
-              </p>
+              <p className="text-xs text-slate-500">Vị trí gần nhất</p>
               <p className="font-medium text-slate-700">
                 {candidate.latest_position || "Chưa cập nhật"}
                 {candidate.latest_company
@@ -690,9 +733,7 @@ export default function AIJobMatcher() {
           </div>
 
           {matches.map((match, index) => {
-            const job = jobs.find(
-              (item) => item.id === match.job_id
-            );
+            const job = jobs.find((item) => item.id === match.job_id);
 
             if (!job) return null;
 
@@ -717,8 +758,7 @@ export default function AIJobMatcher() {
                     </h4>
 
                     <p className="mt-1 text-sm text-slate-600">
-                      {job.companies?.name ||
-                        "Chưa cập nhật doanh nghiệp"}
+                      {job.companies?.name || "Doanh nghiệp đối tác D-CAREER"}
                     </p>
 
                     <p className="mt-1 text-xs text-slate-500">
@@ -740,37 +780,35 @@ export default function AIJobMatcher() {
                   </div>
                 </div>
 
-                {match.reasons &&
-                  match.reasons.length > 0 && (
-                    <div className="mt-4">
-                      <p className="text-sm font-bold text-emerald-700">
-                        Điểm phù hợp
-                      </p>
+                {match.reasons && match.reasons.length > 0 && (
+                  <div className="mt-4">
+                    <p className="text-sm font-bold text-emerald-700">
+                      Điểm phù hợp
+                    </p>
 
-                      <ul className="mt-2 space-y-1">
-                        {match.reasons.map((reason, i) => (
-                          <li
-                            key={i}
-                            className="text-sm leading-6 text-slate-600"
-                          >
-                            ✓ {reason}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                    <ul className="mt-2 space-y-1">
+                      {match.reasons.map((reason, i) => (
+                        <li
+                          key={i}
+                          className="text-sm leading-6 text-slate-600"
+                        >
+                          ✓ {reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-                {match.missing_skills &&
-                  match.missing_skills.length > 0 && (
-                    <div className="mt-3 rounded-lg bg-amber-50 p-3">
-                      <p className="text-sm font-bold text-amber-800">
-                        Yêu cầu cần bổ sung
-                      </p>
-                      <p className="mt-1 text-sm text-amber-700">
-                        {match.missing_skills.join(", ")}
-                      </p>
-                    </div>
-                  )}
+                {match.missing_skills && match.missing_skills.length > 0 && (
+                  <div className="mt-3 rounded-lg bg-amber-50 p-3">
+                    <p className="text-sm font-bold text-amber-800">
+                      Yêu cầu cần bổ sung
+                    </p>
+                    <p className="mt-1 text-sm text-amber-700">
+                      {match.missing_skills.join(", ")}
+                    </p>
+                  </div>
+                )}
 
                 {match.recommendation && (
                   <div className="mt-3 rounded-lg bg-slate-50 p-3">
@@ -783,10 +821,16 @@ export default function AIJobMatcher() {
                   </div>
                 )}
 
-                <div className="mt-4 border-t border-slate-100 pt-3">
-                  <p className="text-xs text-slate-400">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                  <p className="line-clamp-2 flex-1 text-xs text-slate-400">
                     Mô tả: {job.description || "Chưa cập nhật"}
                   </p>
+                  <Link
+                    href="/jobs"
+                    className="shrink-0 rounded-lg bg-violet-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-violet-700"
+                  >
+                    Ứng tuyển ngay →
+                  </Link>
                 </div>
               </article>
             );
@@ -795,22 +839,18 @@ export default function AIJobMatcher() {
       )}
 
       {/* KHÔNG CÓ KẾT QUẢ */}
-      {candidate &&
-        matches.length === 0 &&
-        !loading &&
-        !error && (
-          <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50 p-4">
-            <p className="text-sm font-semibold text-amber-800">
-              AI chưa tìm được công việc phù hợp trong danh sách hiện tại.
-            </p>
-          </div>
-        )}
+      {candidate && matches.length === 0 && !loading && !error && (
+        <div className="mt-5 rounded-xl border border-amber-100 bg-amber-50 p-4">
+          <p className="text-sm font-semibold text-amber-800">
+            AI chưa tìm được công việc phù hợp trong danh sách hiện tại.
+          </p>
+        </div>
+      )}
 
       <p className="mt-5 text-xs leading-5 text-slate-400">
-        Kết quả do AI phân tích dựa trên nội dung CV và các tin tuyển dụng
-        đang mở trong D-CAREER. Đây là gợi ý tham khảo; nhân viên tuyển dụng
-        cần kiểm tra hồ sơ và yêu cầu công việc trước khi liên hệ ứng viên.
-        CV và thông tin do bạn cung cấp sẽ được chuyển về bộ phận tuyển dụng D-CAREER.
+        Kết quả do AI phân tích dựa trên nội dung CV và các tin tuyển dụng đang
+        mở trong D-CAREER. Đây là gợi ý tham khảo; nhân viên tuyển dụng cần kiểm
+        tra hồ sơ và yêu cầu công việc trước khi liên hệ ứng viên.
       </p>
     </section>
   );

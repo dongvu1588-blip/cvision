@@ -1,6 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { generateAiText, getFriendlyAiError } from "@/lib/ai-provider";
+import { cleanJobString } from "@/lib/job-utils";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { getServiceSupabase } from "@/lib/server-auth";
 
 const CONTACT_PHONE = "0865023960";
 const CONTACT_ZALO = "https://zalo.me/0865023960";
@@ -63,20 +65,15 @@ function errorResponse(message: string, status: number) {
 
 export async function POST(request: NextRequest) {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    if (!apiKey) {
-      return errorResponse("Chưa cấu hình GEMINI_API_KEY.", 500);
-    }
-
-    if (!supabaseUrl || !serviceRoleKey) {
-      return errorResponse("Máy chủ chưa cấu hình Supabase.", 500);
+    const rate = checkRateLimit(request, "ai-chat", 15, 60_000);
+    if (!rate.allowed) {
+      return errorResponse(
+        `Bạn gửi tin nhắn hơi nhanh. Vui lòng đợi ${rate.retryAfterSeconds} giây rồi thử lại nhé.`,
+        429
+      );
     }
 
     let body: { message?: unknown };
-
     try {
       body = await request.json();
     } catch {
@@ -84,7 +81,6 @@ export async function POST(request: NextRequest) {
     }
 
     const message = body.message;
-
     if (
       typeof message !== "string" ||
       !message.trim() ||
@@ -93,13 +89,12 @@ export async function POST(request: NextRequest) {
       return errorResponse("Tin nhắn không hợp lệ hoặc quá dài.", 400);
     }
 
-    // Kết nối Supabase phía máy chủ để lấy dữ liệu việc làm công khai.
-    const supabase = createClient(supabaseUrl, serviceRoleKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+    let supabase;
+    try {
+      supabase = getServiceSupabase();
+    } catch {
+      return errorResponse("Máy chủ chưa cấu hình Supabase.", 500);
+    }
 
     const { data: jobs, error: jobsError } = await supabase
       .from("public_active_jobs")
@@ -107,11 +102,10 @@ export async function POST(request: NextRequest) {
         "id, title, company_name, location, salary, description, requirements, status, created_at"
       )
       .order("created_at", { ascending: false })
-      .limit(60);
+      .limit(50);
 
     if (jobsError) {
       console.error("Chatbot job query error:", jobsError);
-
       return errorResponse(
         "Hiện chưa thể truy xuất dữ liệu tuyển dụng. Bạn vui lòng thử lại sau hoặc liên hệ tư vấn viên.",
         503
@@ -120,12 +114,12 @@ export async function POST(request: NextRequest) {
 
     const safeJobs: PublicJob[] = (jobs || []).map((job) => ({
       id: String(job.id),
-      title: String(job.title || ""),
-      company_name: job.company_name || null,
-      location: job.location || null,
-      salary: job.salary || null,
-      description: job.description || null,
-      requirements: job.requirements || null,
+      title: cleanJobString(job.title),
+      company_name: cleanJobString(job.company_name) || null,
+      location: cleanJobString(job.location) || null,
+      salary: cleanJobString(job.salary) || null,
+      description: cleanJobString(job.description).slice(0, 700) || null,
+      requirements: cleanJobString(job.requirements).slice(0, 700) || null,
       status: String(job.status || ""),
       created_at: job.created_at || null,
     }));
@@ -142,16 +136,13 @@ export async function POST(request: NextRequest) {
       ngay_dang: job.created_at || "Chưa cập nhật",
     }));
 
-    // Chatbot CSKH công khai: không xác thực đăng nhập, không tiêu hao quota.
-    const ai = new GoogleGenAI({ apiKey });
-
     const systemPrompt = `
 Bạn là trợ lý tư vấn tuyển dụng và dịch vụ CV chính thức của D-CAREER.
 
 NHIỆM VỤ:
 - Tư vấn tìm việc theo ngành nghề, vị trí, địa điểm, mức lương và kinh nghiệm.
 - Giới thiệu việc làm dựa trên dữ liệu Supabase được cung cấp.
-- Tư vấn các gói dịch vụ CV của D-CAREER.
+- Tư vấn các gói dịch vụ CV và gói thành viên của D-CAREER (FREE 0đ, STUDENT 19.000đ/tháng, PRO 39.000đ/tháng).
 - Hướng dẫn chuẩn bị CV, phỏng vấn và định hướng nghề nghiệp.
 - Hướng dẫn khách hàng liên hệ tư vấn viên khi cần hỗ trợ trực tiếp.
 
@@ -187,18 +178,19 @@ Hotline: ${CONTACT_PHONE}
 Zalo tư vấn: ${CONTACT_ZALO}
 
 Dữ liệu việc làm và bảng giá ở trên là nguồn thông tin chính thức. Không được làm sai lệch dữ liệu.
-`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: `${systemPrompt}
 
 TIN NHẮN CỦA KHÁCH HÀNG:
-${message.trim()}`,
+${message.trim()}
+`;
+
+    const aiResult = await generateAiText(systemPrompt, {
+      jsonMode: false,
+      temperature: 0.3,
+      maxOutputTokens: 2048,
     });
 
     let reply =
-      response.text?.trim() ||
+      aiResult.text.trim() ||
       "Xin lỗi, mình chưa thể tạo câu trả lời. Bạn vui lòng thử lại nhé.";
 
     reply = reply
@@ -211,10 +203,10 @@ ${message.trim()}`,
     });
   } catch (error) {
     console.error("D-CAREER chatbot error:", error);
-
-    return errorResponse(
-      "Không thể kết nối trợ lý D-CAREER. Vui lòng thử lại sau.",
-      500
+    const friendly = getFriendlyAiError(
+      error,
+      "Trợ lý AI D-CAREER đang tạm bận. Bạn vui lòng thử lại sau ít phút hoặc liên hệ Zalo tư vấn nhé."
     );
+    return errorResponse(friendly.message, friendly.status);
   }
 }

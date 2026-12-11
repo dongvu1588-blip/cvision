@@ -1,9 +1,8 @@
-
 @import "tailwindcss";
 
 :root {
-  --background: #071421;
-  --foreground: #ffffff;
+  --background: #f8fafc;
+  --foreground: #0f172a;
   --primary: #258de8;
   --primary-dark: #1763c6;
   --primary-light: #a8e1ff;
@@ -29,14 +28,18 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 100px;
-  background: #071421;
+  background: #f8fafc;
 }
 
-/* Ảnh nền trang chủ */
 body {
   min-height: 100%;
-  color: #fff;
-  font-family: Arial, Helvetica, sans-serif;
+  color: #0f172a;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  background-color: #f8fafc;
+}
+
+/* Chỉ trang chủ mới sử dụng nền ảnh toàn cảnh cố định */
+.dcareer-home-bg {
   background-color: #071421;
   background-image:
     linear-gradient(180deg, rgba(3,12,28,.58), rgba(3,12,28,.72)),
@@ -46,8 +49,6 @@ body {
   background-size: cover;
   background-attachment: fixed;
 }
-
-main.min-h-screen { background: transparent !important; }
 
 .cvision-gradient { background: var(--gradient-primary); }
 .cvision-gradient-soft { background: var(--gradient-soft); }
@@ -79,7 +80,7 @@ main.min-h-screen { background: transparent !important; }
 }
 
 /* =========================================
-   HEADER - NỀN TRẮNG, CHỮ ĐEN
+   HEADER TRANG CHỦ - NỀN TRẮNG SẠCH, TƯƠNG PHẢN CAO
 ========================================= */
 
 .cvision-header {
@@ -88,29 +89,17 @@ main.min-h-screen { background: transparent !important; }
   left: 0;
   right: 0;
   z-index: 50;
-  color: #111827 !important;
-  background: #ffffff !important;
-  background-image: none !important;
+  background: rgba(255, 255, 255, 0.96) !important;
   border-bottom: 1px solid #e5e7eb;
   box-shadow: 0 2px 14px rgba(15,23,42,.07);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
 }
 
-/* Tất cả chữ và biểu tượng trong menu */
-.cvision-header,
-.cvision-header a,
-.cvision-header button,
-.cvision-header span,
-.cvision-header svg {
-  color: #111827 !important;
-}
-
-/* Menu điều hướng */
 .cvision-header .cvision-nav-link {
   position: relative;
   padding: 9px 0;
-  color: #111827 !important;
+  color: #111827;
   font-weight: 600;
   transition: color .2s ease;
   white-space: nowrap;
@@ -118,7 +107,7 @@ main.min-h-screen { background: transparent !important; }
 
 .cvision-header .cvision-nav-link:hover,
 .cvision-header .cvision-nav-link-active {
-  color: #0284c7 !important;
+  color: #0284c7;
 }
 
 .cvision-header .cvision-nav-link-active::after {
@@ -129,18 +118,6 @@ main.min-h-screen { background: transparent !important; }
   bottom: 0;
   height: 2px;
   background: #0284c7;
-}
-
-/* Nút đăng nhập */
-.cvision-header button {
-  color: #111827 !important;
-  border-color: #111827;
-  transition: all .2s ease;
-}
-
-.cvision-header button:hover {
-  background: #eff6ff;
-  color: #0284c7 !important;
 }
 
 /* Hero */
@@ -227,46 +204,27 @@ main.min-h-screen { background: transparent !important; }
   padding-bottom: 7px;
 }
 
-/* Nội dung trên ảnh nền */
-#jobs,
-#about {
-  background: rgba(4,18,38,.62);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+/* Các khối kính mờ trên trang chủ (không ép màu lên thẻ con hoặc modal) */
+.dcareer-home-bg #jobs,
+.dcareer-home-bg #about {
+  background: rgba(4,18,38,.68);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
-#jobs h2,
-#jobs h3,
-#jobs p,
-#about h2,
-#about p {
-  color: #fff;
-}
-
-#jobs .text-blue-500,
-#about .text-blue-500 {
-  color: #9cecf5;
-}
-
-#jobs article { background: rgba(255,255,255,.96); }
-#jobs article h3 { color: #172554; }
-#jobs article p { color: #64748b; }
-#jobs article span { color: inherit; }
-#jobs input,
-#jobs button { color: #1e3a8a; }
-
-/* Dịch vụ CV và liên hệ */
-#services {
-  background: rgba(224,242,254,.91) !important;
+.dcareer-home-bg #services {
+  background: rgba(240,249,255,.95) !important;
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
 }
 
-#contact {
-  background: linear-gradient(135deg,rgba(14,116,180,.91),rgba(30,64,175,.94)) !important;
+.dcareer-home-bg #contact {
+  background: linear-gradient(135deg,rgba(14,116,180,.92),rgba(30,64,175,.95)) !important;
 }
 
-footer { background: rgba(3,15,32,.96) !important; }
+.dcareer-home-bg footer {
+  background: rgba(3,15,32,.96) !important;
+}
 
 /* Animation */
 @keyframes cvision-rise-in {
@@ -282,13 +240,13 @@ footer { background: rgba(3,15,32,.96) !important; }
 /* Scrollbar */
 ::selection { background: #b9e5ff; color: #1763c6; }
 ::-webkit-scrollbar { width: 8px; }
-::-webkit-scrollbar-track { background: #071421; }
-::-webkit-scrollbar-thumb { background: #58b8f5; border-radius: 20px; }
-::-webkit-scrollbar-thumb:hover { background: #9bd5fa; }
+::-webkit-scrollbar-track { background: #0f172a; }
+::-webkit-scrollbar-thumb { background: #38bdf8; border-radius: 20px; }
+::-webkit-scrollbar-thumb:hover { background: #7dd3fc; }
 
 /* Mobile */
 @media (max-width: 767px) {
-  body {
+  .dcareer-home-bg {
     background-attachment: scroll;
     background-position: center top;
   }

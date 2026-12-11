@@ -233,29 +233,8 @@ export default function Dashboard() {
 
     loadBrandLogo();
 
-    const channel = supabase
-      .channel("admin-dashboard-logo-updates")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "site_settings",
-          filter: "id=eq.1",
-        },
-        (payload) => {
-          const nextUrl = (
-            payload.new as { logo_url?: string | null } | null
-          )?.logo_url;
-
-          if (nextUrl) setLogoUrl(nextUrl);
-        }
-      )
-      .subscribe();
-
     return () => {
       active = false;
-      supabase.removeChannel(channel);
     };
   }, []);
 

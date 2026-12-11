@@ -1,16 +1,17 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { generateCvJson } from "@/lib/ai-provider";
+import { generateCvJson, getFriendlyAiError } from "@/lib/ai-provider";
 import {
   consumeAiQuota,
   attachVisitorCookie,
+  QuotaResult,
 } from "@/lib/membership-quota";
+import { checkRateLimit } from "@/lib/rate-limit";
 import mammoth from "mammoth";
 import * as XLSX from "xlsx";
 import JSZip from "jszip";
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
-const MAX_TEXT_LENGTH = 120000;
+const MAX_AI_TEXT_CHARS = 45000;
 
 type Candidate = {
   full_name: string | null;
@@ -55,9 +56,7 @@ function decodeXml(value: string) {
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&apos;/g, "'")
-    .replace(/&#(\d+);/g, (_, code) =>
-      String.fromCodePoint(Number(code))
-    )
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code)))
     .replace(/&#x([0-9a-f]+);/gi, (_, code) =>
       String.fromCodePoint(parseInt(code, 16))
     );
@@ -138,10 +137,7 @@ async function extractFileText(
       return workbook.SheetNames.map((sheetName) => {
         const sheet = workbook.Sheets[sheetName];
 
-        return (
-          `BẢNG: ${sheetName}\n` +
-          XLSX.utils.sheet_to_csv(sheet)
-        );
+        return `BẢNG: ${sheetName}\n` + XLSX.utils.sheet_to_csv(sheet);
       }).join("\n\n");
     }
 
@@ -190,7 +186,7 @@ function parseJson(raw: string): unknown {
     const end = cleaned.lastIndexOf("}");
 
     if (start < 0 || end <= start) {
-      throw new Error("AI không trả về JSON hợp lệ.");
+      throw new Error("AI_RESPONSE_INVALID_JSON");
     }
 
     return JSON.parse(cleaned.slice(start, end + 1));
@@ -226,7 +222,7 @@ function toStringArray(value: unknown): string[] {
 
 function normalizeCandidate(data: unknown): Candidate {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
-    throw new Error("Dữ liệu ứng viên không hợp lệ.");
+    throw new Error("AI_RESPONSE_INVALID_JSON");
   }
 
   const item = data as Record<string, unknown>;
@@ -318,8 +314,20 @@ Không Markdown, không giải thích ngoài JSON.
 
 export async function POST(request: NextRequest) {
   let visitorCookie: string | undefined;
+  let latestQuota: QuotaResult | undefined;
 
   try {
+    const rate = checkRateLimit(request, "ai-read-cv", 12, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: `Hệ thống đang nhận quá nhiều yêu cầu đọc CV. Vui lòng đợi ${rate.retryAfterSeconds} giây rồi thử lại.`,
+        },
+        { status: 429 }
+      );
+    }
+
     const formData = await request.formData();
     const file = formData.get("file");
 
@@ -358,7 +366,6 @@ export async function POST(request: NextRequest) {
 
     const bytes = Buffer.from(await file.arrayBuffer());
 
-    // Kiểm tra chữ ký cơ bản cho PDF.
     if (extension === "pdf") {
       if (
         bytes.length < 5 ||
@@ -375,17 +382,9 @@ export async function POST(request: NextRequest) {
     }
 
     const mimeType = MIME_TYPES[extension];
+    const extractedText = await extractFileText(bytes, extension);
 
-    // Trích xuất văn bản với những định dạng Office và văn bản.
-    const extractedText = await extractFileText(
-      bytes,
-      extension
-    );
-
-    if (
-      extractedText !== null &&
-      !extractedText.trim()
-    ) {
+    if (extractedText !== null && !extractedText.trim()) {
       return NextResponse.json(
         {
           success: false,
@@ -395,21 +394,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (extractedText && extractedText.length > MAX_TEXT_LENGTH) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Nội dung file quá dài. Vui lòng rút gọn tài liệu.",
-        },
-        { status: 400 }
-      );
-    }
+    const trimmedExtractedText = extractedText
+      ? extractedText.slice(0, MAX_AI_TEXT_CHARS)
+      : undefined;
 
-    // Kiểm tra và trừ lượt AI đọc CV.
-    const quotaAccess = await consumeAiQuota(
-      request,
-      "cv_analysis"
-    );
+    const quotaAccess = await consumeAiQuota(request, "cv_analysis");
 
     if (!quotaAccess.success) {
       return NextResponse.json(
@@ -422,6 +411,7 @@ export async function POST(request: NextRequest) {
     }
 
     visitorCookie = quotaAccess.visitorCookie;
+    latestQuota = quotaAccess.quota;
 
     if (!quotaAccess.quota?.allowed) {
       const response = NextResponse.json(
@@ -436,25 +426,15 @@ export async function POST(request: NextRequest) {
       return attachVisitorCookie(response, visitorCookie);
     }
 
-    // Gọi AI đọc và trích xuất CV.
     const result = await generateCvJson(
       prompt,
       bytes.toString("base64"),
       file.name,
       mimeType,
-      extractedText || undefined
+      trimmedExtractedText
     );
 
-    const candidate = normalizeCandidate(
-      parseJson(result.text)
-    );
-
-    console.log("[D-CAREER] CV extraction completed:", {
-      provider: result.provider,
-      candidate: candidate.full_name,
-      fileName: file.name,
-      extension,
-    });
+    const candidate = normalizeCandidate(parseJson(result.text));
 
     const response = NextResponse.json({
       success: true,
@@ -462,10 +442,7 @@ export async function POST(request: NextRequest) {
       provider: result.provider,
       fileName: file.name,
       fileType: extension,
-      message:
-        result.provider === "gemini"
-          ? "Gemini đã đọc và dịch CV thành công."
-          : "AI dự phòng đã đọc và dịch CV thành công.",
+      message: "AI đã đọc và trích xuất thông tin CV thành công.",
       quota: quotaAccess.quota,
     });
 
@@ -473,47 +450,19 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error("[D-CAREER] Read CV error:", error);
 
-    const message =
-      error instanceof Error ? error.message : String(error);
+    const friendly = getFriendlyAiError(
+      error,
+      "Hệ thống AI hiện chưa thể đọc file CV này. Vui lòng kiểm tra lại định dạng file hoặc thử lại sau ít phút."
+    );
 
-    let response: NextResponse;
-
-    if (message === "OPENAI_FALLBACK_NOT_CONFIGURED") {
-      response = NextResponse.json(
-        {
-          success: false,
-          error: "Gemini đang gặp sự cố nhưng chưa cấu hình OPENAI_API_KEY.",
-          error_code: message,
-        },
-        { status: 503 }
-      );
-    } else if (message === "AI_PROVIDER_KEYS_MISSING") {
-      response = NextResponse.json(
-        {
-          success: false,
-          error: "Chưa cấu hình API Key cho các nhà cung cấp AI.",
-          error_code: message,
-        },
-        { status: 500 }
-      );
-    } else if (message === "ALL_AI_PROVIDERS_FAILED") {
-      response = NextResponse.json(
-        {
-          success: false,
-          error: "Cả Gemini và AI dự phòng đều không thể đọc CV. Vui lòng thử lại sau.",
-          error_code: message,
-        },
-        { status: 503 }
-      );
-    } else {
-      response = NextResponse.json(
-        {
-          success: false,
-          error: `Không thể đọc CV: ${message}`,
-        },
-        { status: 500 }
-      );
-    }
+    const response = NextResponse.json(
+      {
+        success: false,
+        error: friendly.message,
+        ...(latestQuota ? { quota: latestQuota } : {}),
+      },
+      { status: friendly.status }
+    );
 
     return attachVisitorCookie(response, visitorCookie);
   }

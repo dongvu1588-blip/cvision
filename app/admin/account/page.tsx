@@ -116,8 +116,8 @@ export default function AccountPage() {
       return;
     }
 
-    if (newPassword && newPassword.length < 6) {
-      alert("Mật khẩu mới phải có ít nhất 6 ký tự.");
+    if (newPassword && newPassword.length < 8) {
+      alert("Mật khẩu mới phải có ít nhất 8 ký tự.");
       return;
     }
 

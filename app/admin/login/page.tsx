@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -34,29 +35,8 @@ export default function LoginPage() {
 
     loadLogo();
 
-    const channel = supabase
-      .channel("shared-login-logo-updates")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "site_settings",
-          filter: "id=eq.1",
-        },
-        (payload) => {
-          const nextUrl = (
-            payload.new as { logo_url?: string | null } | null
-          )?.logo_url;
-
-          if (nextUrl) setLogoUrl(nextUrl);
-        }
-      )
-      .subscribe();
-
     return () => {
       active = false;
-      supabase.removeChannel(channel);
     };
   }, []);
 
@@ -209,6 +189,7 @@ export default function LoginPage() {
                     fill
                     unoptimized
                     sizes="76px"
+                    onError={() => setLogoUrl(null)}
                     className="object-contain"
                   />
                 </div>
@@ -260,6 +241,14 @@ export default function LoginPage() {
             className="w-full max-w-md"
           >
             <div className="mb-8">
+              <div className="mb-4">
+                <Link
+                  href="/"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-600 transition hover:text-blue-700"
+                >
+                  ← Về trang chủ D-CAREER
+                </Link>
+              </div>
               <div className="mb-6 flex items-center gap-3 md:hidden">
                 <div className="flex h-[58px] w-[58px] items-center justify-center rounded-2xl border border-slate-100 bg-white p-2 shadow-md shadow-slate-200/70">
                   {logoUrl ? (
@@ -270,6 +259,7 @@ export default function LoginPage() {
                         fill
                         unoptimized
                         sizes="58px"
+                        onError={() => setLogoUrl(null)}
                         className="object-contain"
                       />
                     </div>
@@ -372,7 +362,17 @@ export default function LoginPage() {
               </button>
             )}
 
-            <p className="mt-8 text-center text-xs leading-5 text-slate-400">
+            <p className="mt-6 text-center text-sm text-slate-600">
+              Chưa có tài khoản ứng viên?{" "}
+              <Link
+                href="/candidate/register"
+                className="font-bold text-sky-600 hover:text-blue-700 hover:underline"
+              >
+                Đăng ký ngay
+              </Link>
+            </p>
+
+            <p className="mt-4 text-center text-xs leading-5 text-slate-400">
               © 2026 D-CAREER. Một tài khoản cho toàn hệ thống.
             </p>
           </form>

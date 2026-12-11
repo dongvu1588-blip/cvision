@@ -1,14 +1,14 @@
-
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { randomUUID } from "crypto";
+import {
+  extractBearerToken,
+  getAnonSupabase,
+  getServiceSupabase,
+} from "@/lib/server-auth";
 
-export type AiFeature =
-  | "cv_analysis"
-  | "job_match"
-  | "chat_message";
+export type AiFeature = "cv_analysis" | "job_match" | "chat_message";
 
-type QuotaResult = {
+export type QuotaResult = {
   allowed: boolean;
   plan: "free" | "student" | "pro";
   feature: AiFeature;
@@ -25,41 +25,12 @@ type QuotaAccess = {
   error?: string;
   quota?: QuotaResult;
   visitorCookie?: string;
+  userId?: string | null;
+  role?: "admin" | "recruiter" | "candidate" | null;
 };
 
 const VISITOR_COOKIE = "dcareer_visitor_id";
-
-function getServiceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (!url || !serviceKey) {
-    throw new Error("SUPABASE_SERVER_ENV_MISSING");
-  }
-
-  return createClient(url, serviceKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
-}
-
-function getAuthClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!url || !anonKey) {
-    throw new Error("SUPABASE_AUTH_ENV_MISSING");
-  }
-
-  return createClient(url, anonKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false,
-    },
-  });
-}
+const UNLIMITED_QUOTA = 1000000000;
 
 function isUuid(value: string | undefined): value is string {
   return Boolean(
@@ -75,18 +46,14 @@ export async function consumeAiQuota(
   feature: AiFeature
 ): Promise<QuotaAccess> {
   try {
-    const service = getServiceClient();
-
-    const authorization = request.headers.get("authorization");
-    const token = authorization?.startsWith("Bearer ")
-      ? authorization.slice(7).trim()
-      : null;
+    const service = getServiceSupabase();
+    const rawToken = extractBearerToken(request);
 
     let userId: string | null = null;
     let visitorId: string | null = null;
     let visitorCookie: string | undefined;
 
-    if (authorization && !token) {
+    if (rawToken === "") {
       return {
         success: false,
         status: 401,
@@ -94,9 +61,9 @@ export async function consumeAiQuota(
       };
     }
 
-    if (token) {
-      const authClient = getAuthClient();
-      const { data, error } = await authClient.auth.getUser(token);
+    if (rawToken) {
+      const authClient = getAnonSupabase();
+      const { data, error } = await authClient.auth.getUser(rawToken);
 
       if (error || !data.user) {
         return {
@@ -118,16 +85,45 @@ export async function consumeAiQuota(
         throw profileError;
       }
 
-      if (!profile || profile.role !== "candidate") {
+      const role = String(profile?.role || "").trim().toLowerCase();
+
+      // Nhân sự nội bộ (Admin & Recruiter) được sử dụng không giới hạn trong công cụ tuyển dụng.
+      if (role === "admin" || role === "recruiter") {
+        const now = new Date();
+        const periodStart = new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)
+        ).toISOString();
+        const resetAt = new Date(
+          Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)
+        ).toISOString();
+
+        return {
+          success: true,
+          status: 200,
+          userId,
+          role,
+          quota: {
+            allowed: true,
+            plan: "pro",
+            feature,
+            limit: UNLIMITED_QUOTA,
+            used: 0,
+            remaining: UNLIMITED_QUOTA,
+            period_start: periodStart,
+            reset_at: resetAt,
+          },
+        };
+      }
+
+      if (role !== "candidate") {
         return {
           success: false,
           status: 403,
-          error: "Tính năng AI dành cho tài khoản ứng viên.",
+          error: "Tài khoản chưa được cấp quyền sử dụng tính năng AI.",
         };
       }
     } else {
-      const existingVisitorId =
-        request.cookies.get(VISITOR_COOKIE)?.value;
+      const existingVisitorId = request.cookies.get(VISITOR_COOKIE)?.value;
 
       if (isUuid(existingVisitorId)) {
         visitorId = existingVisitorId;
@@ -137,14 +133,11 @@ export async function consumeAiQuota(
       }
     }
 
-    const { data, error } = await service.rpc(
-      "consume_membership_quota",
-      {
-        p_user_id: userId,
-        p_visitor_id: visitorId,
-        p_feature: feature,
-      }
-    );
+    const { data, error } = await service.rpc("consume_membership_quota", {
+      p_user_id: userId,
+      p_visitor_id: visitorId,
+      p_feature: feature,
+    });
 
     if (error) {
       console.error("[D-CAREER] Quota RPC error:", error);
@@ -156,6 +149,8 @@ export async function consumeAiQuota(
       status: 200,
       quota: data as QuotaResult,
       visitorCookie,
+      userId,
+      role: userId ? "candidate" : null,
     };
   } catch (error) {
     console.error("[D-CAREER] Membership quota error:", error);

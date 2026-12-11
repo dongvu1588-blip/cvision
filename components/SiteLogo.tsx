@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -10,51 +9,64 @@ type SiteLogoProps = {
   className?: string;
 };
 
-export default function SiteLogo({
-  size = "large",
-  className = "",
-}: SiteLogoProps) {
-  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+let cachedLogoUrl: string | null | undefined;
+let inflightLogoPromise: Promise<string | null> | null = null;
 
-  useEffect(() => {
-    let active = true;
+async function fetchSiteLogoOnce(): Promise<string | null> {
+  if (cachedLogoUrl !== undefined) {
+    return cachedLogoUrl;
+  }
 
-    async function loadLogo() {
+  if (inflightLogoPromise) {
+    return inflightLogoPromise;
+  }
+
+  inflightLogoPromise = (async () => {
+    try {
       const { data, error } = await supabase
         .from("site_settings")
         .select("logo_url")
         .eq("id", 1)
         .maybeSingle();
 
-      if (!active || error || !data?.logo_url) return;
-      setLogoUrl(data.logo_url);
+      if (error || !data?.logo_url) {
+        cachedLogoUrl = null;
+        return null;
+      }
+
+      const resolvedUrl: string = data.logo_url;
+      cachedLogoUrl = resolvedUrl;
+      return resolvedUrl;
+    } catch {
+      cachedLogoUrl = null;
+      return null;
+    } finally {
+      inflightLogoPromise = null;
     }
+  })();
 
-    loadLogo();
+  return inflightLogoPromise;
+}
 
-    const channel = supabase
-      .channel("site-logo-updates")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "site_settings",
-          filter: "id=eq.1",
-        },
-        (payload) => {
-          const nextUrl = (
-            payload.new as { logo_url?: string } | null
-          )?.logo_url;
+export default function SiteLogo({
+  size = "large",
+  className = "",
+}: SiteLogoProps) {
+  const [logoUrl, setLogoUrl] = useState<string | null>(
+    cachedLogoUrl ?? null
+  );
 
-          if (nextUrl) setLogoUrl(nextUrl);
-        }
-      )
-      .subscribe();
+  useEffect(() => {
+    let active = true;
+
+    void fetchSiteLogoOnce().then((url) => {
+      if (active && url) {
+        setLogoUrl(url);
+      }
+    });
 
     return () => {
       active = false;
-      supabase.removeChannel(channel);
     };
   }, []);
 
@@ -73,6 +85,10 @@ export default function SiteLogo({
             fill
             unoptimized
             sizes="44px"
+            onError={() => {
+              cachedLogoUrl = null;
+              setLogoUrl(null);
+            }}
             className="object-contain"
           />
         </div>
