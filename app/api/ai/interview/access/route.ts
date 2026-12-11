@@ -83,7 +83,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       {
         success: false,
-        error: "Không thể kiểm tra quyền truy cập D-CAREER AI Interview.",
+        error: `Không thể kiểm tra quyền truy cập D-CAREER AI Interview. Chi tiết: ${
+          error && typeof error === "object"
+            ? JSON.stringify({
+                code: (error as { code?: string }).code,
+                message: (error as { message?: string }).message,
+                hint: (error as { hint?: string }).hint,
+              })
+            : String(error)
+        }`,
       },
       { status: 500 }
     );
